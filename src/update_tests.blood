@@ -1,23 +1,23 @@
 namespace emoji
 
 priv const RELEASE: str = r#"{
-  "html_url": "https://github.com/diegobit/alfred-emoji/releases/tag/v2.5.0",
+  "html_url": "https://github.com/diegobit/alfred-bmoji/releases/tag/v2.5.0",
   "tag_name": "v2.5.0",
   "assets": [
     {
       "name": "notes.txt",
-      "browser_download_url": "https://github.com/diegobit/alfred-emoji/releases/download/v2.5.0/notes.txt"
+      "browser_download_url": "https://github.com/diegobit/alfred-bmoji/releases/download/v2.5.0/notes.txt"
     },
     {
-      "name": "alfred-emoji.alfredworkflow",
-      "browser_download_url": "https://github.com/diegobit/alfred-emoji/releases/download/v2.5.0/alfred-emoji.alfredworkflow"
+      "name": "alfred-bmoji.alfredworkflow",
+      "browser_download_url": "https://github.com/diegobit/alfred-bmoji/releases/download/v2.5.0/alfred-bmoji.alfredworkflow"
     }
   ]
 }"#
 
 test "reads the latest release" {
     assert release_version(RELEASE) == .Some("2.5.0")
-    assert download_url(RELEASE) == .Some("https://github.com/diegobit/alfred-emoji/releases/download/v2.5.0/alfred-emoji.alfredworkflow")
+    assert download_url(RELEASE) == .Some("https://github.com/diegobit/alfred-bmoji/releases/download/v2.5.0/alfred-bmoji.alfredworkflow")
 }
 
 test "finds no release in other answers" {

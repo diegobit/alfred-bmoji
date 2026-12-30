@@ -1,13 +1,13 @@
 namespace emoji
 
-/// The two scripts of the workflow: `alfred-emoji search QUERY` and `alfred-emoji update`.
+/// The two scripts of the workflow: `alfred-bmoji search QUERY` and `alfred-bmoji update`.
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         match std.sys.Env.arg(0) ?? "" {
             "search" => print_search(),
             "update" => update(),
             _ => {
-                std.sys.Stdio.eprintln("usage: alfred-emoji search [QUERY] | alfred-emoji update")
+                std.sys.Stdio.eprintln("usage: alfred-bmoji search [QUERY] | alfred-bmoji update")
                 2
             }
         }

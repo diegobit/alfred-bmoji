@@ -25,5 +25,5 @@ jobs:
     - run: ./build.sh
     - uses: actions/upload-artifact@main
       with:
-        name: alfred-emoji.alfredworkflow
-        path: alfred-emoji.alfredworkflow
+        name: alfred-bmoji.alfredworkflow
+        path: alfred-bmoji.alfredworkflow

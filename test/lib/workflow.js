@@ -4,7 +4,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
 const root = path.join(__dirname, '..', '..')
-const program = path.join(root, 'output', 'alfred-emoji')
+const program = path.join(root, 'output', 'alfred-bmoji')
 // Set ORIGINAL to compare with another copy, such as the emoji.js of an installed workflow.
 const original = process.env.ORIGINAL || path.join(root, 'test', 'original', 'output', 'emoji.js')
 const maxBuffer = 1 << 30

@@ -1,4 +1,4 @@
-# alfred-emoji
+# alfred-bmoji
 
 An [Alfred workflow][alfred] that makes it easy to search for emoji and copy
 them to the clipboard 🤘.
@@ -123,6 +123,6 @@ JavaScript, and this fork on Blood.
 [carlos]: https://github.com/carlosgaldino/alfred-emoji-workflow/
 [blood]: https://github.com/anomalyco/blood
 [original]: https://github.com/jsumners/alfred-emoji
-[releases]: https://github.com/diegobit/alfred-emoji/releases
+[releases]: https://github.com/diegobit/alfred-bmoji/releases
 [alfredforum]: https://www.alfredforum.com/topic/11126-alfred-emoji-search-emojis-by-name-or-keyword/
 [emojilib]: https://github.com/muan/emojilib

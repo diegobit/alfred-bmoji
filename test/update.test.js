@@ -15,8 +15,8 @@ const { root, program } = require('./lib/workflow')
 const originalScript = fs.readFileSync(path.join(root, 'test', 'original', 'update.sh'), 'utf8')
 const day = 86400
 
-const release = (tag, files = ['notes.txt', 'alfred-emoji.alfredworkflow']) => JSON.stringify({
-  html_url: `https://github.com/diegobit/alfred-emoji/releases/tag/${tag}`,
+const release = (tag, files = ['notes.txt', 'alfred-bmoji.alfredworkflow']) => JSON.stringify({
+  html_url: `https://github.com/diegobit/alfred-bmoji/releases/tag/${tag}`,
   tag_name: tag,
   assets: files.map(name => ({ name, browser_download_url: `https://example.com/${tag}/${name}` })),
   body: 'About "tag_name": "v9" and "browser_download_url": "https://example.com/other.alfredworkflow"'
@@ -38,7 +38,7 @@ const stand = {
 
 // What an update does: the programs it runs and whether it touches info.plist.
 const update = (command, { answers = [], age = 2 * day, env = {}, plist = true }) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'alfred-emoji-'))
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'alfred-bmoji-'))
   try {
     const bin = path.join(folder, 'bin')
     fs.mkdirSync(bin)
@@ -78,13 +78,13 @@ const update = (command, { answers = [], age = 2 * day, env = {}, plist = true }
 const updateProgram = options => update(`exec '${program}' update`, options)
 const updateOriginal = options => update(originalScript, options)
 
-const request = 'curl [--silent] [https://api.github.com/repos/diegobit/alfred-emoji/releases/latest]'
+const request = 'curl [--silent] [https://api.github.com/repos/diegobit/alfred-bmoji/releases/latest]'
 const nothing = { status: 0, stderr: '', log: [], touched: false }
 
 // The original asks for the releases of its own repository, and doesn't notice a failed download.
 const asInProgram = result => ({
   ...result,
-  log: result.log.map(line => line.replace('jsumners/', 'diegobit/').replace('[--location]', '[--fail] [--location]'))
+  log: result.log.map(line => line.replace('jsumners/alfred-emoji', 'diegobit/alfred-bmoji').replace('[--location]', '[--fail] [--location]'))
 })
 
 const same = {
@@ -114,7 +114,7 @@ test('downloads the workflow of the release and opens it', () => {
       request,
       'mktemp []',
       'osascript [-e] [display notification "Downloading and installing…" with title "Emoji search" subtitle "A new version is available"]',
-      'curl [--silent] [--fail] [--location] [--output] [FOLDER/temporary.alfredworkflow] [https://example.com/v2.5.0/alfred-emoji.alfredworkflow]',
+      'curl [--silent] [--fail] [--location] [--output] [FOLDER/temporary.alfredworkflow] [https://example.com/v2.5.0/alfred-bmoji.alfredworkflow]',
       'open [FOLDER/temporary.alfredworkflow]'
     ]
   })

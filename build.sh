@@ -35,5 +35,5 @@ readme="${parentDir}/src/Readme.md"
 sed -i '' -e "/{{readme}}/{r ${readme}" -e 'd' -e '}' info.plist
 
 echo "Bundling workflow ..."
-rm -f "${parentDir}/alfred-emoji.alfredworkflow"
-zip -Z deflate -rq9 "${parentDir}/alfred-emoji.alfredworkflow" * -x etc
+rm -f "${parentDir}/alfred-bmoji.alfredworkflow"
+zip -Z deflate -rq9 "${parentDir}/alfred-bmoji.alfredworkflow" * -x etc

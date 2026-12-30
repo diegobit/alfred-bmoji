@@ -10,7 +10,7 @@ const { parentPort } = require('node:worker_threads')
 const { original, maxBuffer, environment, searchText } = require('./workflow')
 
 const originalTexts = (queries, look) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'alfred-emoji-'))
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'alfred-bmoji-'))
   try {
     const file = path.join(folder, 'queries.json')
     fs.writeFileSync(file, JSON.stringify(queries))

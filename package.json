@@ -1,12 +1,12 @@
 {
   "version": "2.4.0",
   "scripts": {
-    "program": "blood build emoji.main --release --lto full -o output/alfred-emoji",
+    "program": "blood build emoji.main --release --lto full -o output/alfred-bmoji",
     "original": "webpack",
     "clean": "rm -f *.alfredworkflow; rm -rf output/*",
     "build": "./build.sh",
     "genpack": "node lib/genpack.js",
-    "load": "npm run build && open alfred-emoji.alfredworkflow",
+    "load": "npm run build && open alfred-bmoji.alfredworkflow",
     "pretest": "npm run genpack && npm run program && npm run original",
     "test": "blood test && node --test \"test/*.test.js\"",
     "test-all": "ALL_QUERIES=1 npm test",

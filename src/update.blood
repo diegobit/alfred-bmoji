@@ -1,6 +1,6 @@
 namespace emoji
 
-priv const LATEST_RELEASE: str = "https://api.github.com/repos/diegobit/alfred-emoji/releases/latest"
+priv const LATEST_RELEASE: str = "https://api.github.com/repos/diegobit/alfred-bmoji/releases/latest"
 priv const INFO_PLIST: str = "info.plist"
 priv const CHECK_AFTER_SECONDS: i64 = 86_400
 

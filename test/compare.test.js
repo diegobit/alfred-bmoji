@@ -121,7 +121,7 @@ const script = async (code, query, look, folder) =>
 const originalScript = (query, look) =>
   script('osascript -l JavaScript emoji.js "$1" 2>&1', query, look, path.dirname(original))
 const programScript = (query, look) =>
-  script('exec ./alfred-emoji search "$1"', query, look, path.dirname(program))
+  script('exec ./alfred-bmoji search "$1"', query, look, path.dirname(program))
 
 const inParallel = async (items, action) => {
   const queue = [...items]
@@ -141,7 +141,7 @@ test('same results from the scripts that Alfred runs', async () => {
 test('text that is not UTF-8 finds everything, like in the original', async () => {
   const code = search => `query=$(printf 'heart\\377'); ${search} "$query" 2>&1`
   const expected = await script(code('osascript -l JavaScript emoji.js'), '', {}, path.dirname(original))
-  assert.ok((await script(code('./alfred-emoji search'), '', {}, path.dirname(program))).equals(expected))
+  assert.ok((await script(code('./alfred-bmoji search'), '', {}, path.dirname(program))).equals(expected))
   assert.ok(searchText().equals(expected))
 })
 

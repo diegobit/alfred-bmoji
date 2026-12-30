@@ -203,7 +203,7 @@
         <key>escaping</key>
         <integer>102</integer>
         <key>script</key>
-        <string>exec ./alfred-emoji update</string>
+        <string>exec ./alfred-bmoji update</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>
@@ -244,7 +244,7 @@
         <key>runningsubtext</key>
         <string>Loading results...</string>
         <key>script</key>
-        <string>exec ./alfred-emoji search "$1"</string>
+        <string>exec ./alfred-bmoji search "$1"</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>
