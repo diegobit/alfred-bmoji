@@ -32,7 +32,7 @@ const stand = {
     while [ $# -gt 1 ]; do if [ "$1" = --output ]; then cat "$FOLDER/answer-$n" > "$2"; exit; fi; shift; done
     cat "$FOLDER/answer-$n"`,
   osascript: '',
-  open: '',
+  open: '[ -z "$OPEN_FAILS" ] || { echo "open failed" >&2; exit 1; }',
   mktemp: 'echo "$FOLDER/temporary"'
 }
 
@@ -94,6 +94,9 @@ const same = {
   'accepts a tag without "v"': { answers: [release('2.4.0')] },
   'installs a new version': { answers: [release('v2.5.0'), release('v2.5.0'), 'workflow'] },
   'installs an older version too, if it is the latest release': { answers: [release('v2.3.0'), release('v2.3.0'), 'workflow'] },
+  'fails when the workflow does not open': {
+    env: { OPEN_FAILS: '1' }, answers: [release('v2.5.0'), release('v2.5.0'), 'workflow']
+  },
   'needs the version of the workflow': { env: { alfred_workflow_version: '' } },
   'needs the name of the workflow': { env: { alfred_workflow_name: '' } }
 }

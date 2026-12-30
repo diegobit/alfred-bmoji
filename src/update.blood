@@ -24,7 +24,6 @@ pub fn update() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Pr
     let url = download_url(run("curl", ["--silent", LATEST_RELEASE]) ?? "") ?? ""
     if url.is_empty() { return 0 }
     install(url, name)
-    0
 }
 
 priv fn unset(variable: str) -> u8 needs { std.sys.Stdio } {
@@ -38,9 +37,10 @@ priv fn check_is_due() -> bool needs { std.sys.Fs, std.sys.Clock } {
     std.sys.Clock.wall().ns / second - stat.modified.ns / second > CHECK_AFTER_SECONDS
 }
 
-/// The output of a program that succeeds.
+/// The output of a program that succeeds. Its errors go to stderr.
 priv fn run(program: str, args: Vec<str>) -> Option<str> needs { std.sys.Process } {
     let command = std.sys.command(program)
+    command.stderr = .Inherit
     for arg in args { std.sys.arg(mut command, arg) }
     try { .Some(std.sys.Process.run(command)?.stdout) } catch {
         std.sys.IoError { .. } => .None,
@@ -48,14 +48,14 @@ priv fn run(program: str, args: Vec<str>) -> Option<str> needs { std.sys.Process
     }
 }
 
-priv fn install(url: str, name: str) needs { std.sys.Process } {
-    let .Some(temporary) = run("mktemp", []) else { return }
+priv fn install(url: str, name: str) -> u8 needs { std.sys.Process } {
+    let .Some(temporary) = run("mktemp", []) else { return 1 }
     let file = "${temporary.trim()}.alfredworkflow"
     let title = "with title \"$name\" subtitle \"A new version is available\""
     let _ = run("osascript", ["-e", "display notification \"Downloading and installing…\" $title"])
     // --fail: an error page is not a workflow
-    if run("curl", ["--silent", "--fail", "--location", "--output", file.clone(), url.clone()]).is_none() { return }
-    let _ = run("open", [file])
+    if run("curl", ["--silent", "--fail", "--location", "--output", file.clone(), url.clone()]).is_none() { return 0 }
+    if run("open", [file]).is_some() { 0 } else { 1 }
 }
 
 /// The version in GitHub's description of a release, without the `v` of its tag.

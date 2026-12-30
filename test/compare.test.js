@@ -148,7 +148,7 @@ test('text that is not UTF-8 finds everything, like in the original', async () =
 test('a random skin tone has the same possible results', async () => {
   const possible = async (search) => {
     const found = new Set()
-    // Each tone comes up at least once in 8, so 150 runs miss one in 1 of 200 million tests.
+    // Each tone comes up at least once in 8, so 150 runs miss one in 1 of 100 million tests.
     await inParallel(Array(150), async () => found.add(String(await search('+1', { skin_tone: 'random' }))))
     return [...found].sort()
   }

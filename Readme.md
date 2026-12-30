@@ -88,6 +88,8 @@ building: the workflow itself doesn't need them.
 
 ## Testing
 
+Note: Node.js >= 22.12 is required.
+
 * `npm test` compares the program with the original JavaScript, which is in
   `test/original`. It takes less than a minute.
 * `npm run test-all` also searches every piece of every keyword: about 200,000
