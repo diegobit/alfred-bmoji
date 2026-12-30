@@ -74,6 +74,25 @@ After you choose an emoji, at most once a day, the workflow looks for a new
 Alfred. If there is no release or no network, it does nothing. To turn updates
 off, remove the "Auto Update" object from the workflow in Alfred.
 
+## Emoji
+
+The workflow has all 1,914 emoji up to **Emoji 17**, plus their skin tones. The
+nine emoji of Emoji 18, released in September 2026, are not in it yet: macOS
+27.3 can't draw them, and the packages below don't have them.
+
+The list isn't written by hand. The build takes the emoji from
+[unicode-emoji-json][unicodeemoji], the keywords from [emojilib][emojilib] and
+the icons from the emoji font of your Mac, then puts the emoji and keywords into
+the program. To get new emoji, update the two packages and build again on a
+macOS that has them.
+
+Known gaps, the same as in the original:
+
+* With a skin tone set, 22 emoji come out as several symbols side by side. They
+  are couples, kisses, people holding hands and people facing right.
+* ♀️, ♂️ and ⚕️ have no icon in the list, but you can find and copy them.
+* A couple always gets one skin tone for both people.
+
 ## Build
 
 You need Node.js 20 or later and [Blood][blood] 0.0.23. The finished workflow
@@ -89,8 +108,8 @@ npm run load
 `npm run load` builds `alfred-bmoji.alfredworkflow` and opens it in Alfred. To
 build it without opening it, use `npm run build`.
 
-The icons come from the emoji font of the Mac that builds the workflow. With an
-older macOS than that one, some emoji in the list may not show in your apps.
+If you run the workflow on an older macOS than the one that built it, some emoji
+in the list may not show in your apps.
 
 ## Test
 
@@ -126,3 +145,4 @@ forum][alfredforum].
 [releases]: https://github.com/diegobit/alfred-bmoji/releases
 [alfredforum]: https://www.alfredforum.com/topic/11126-alfred-emoji-search-emojis-by-name-or-keyword/
 [emojilib]: https://github.com/muan/emojilib
+[unicodeemoji]: https://github.com/muan/unicode-emoji-json
