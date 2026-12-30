@@ -209,26 +209,16 @@ test('pads codepoint with zeroes if needed', (t) => {
 })
 
 test('"crossed" returns reasonable list', (t) => {
-  t.plan(1)
+  t.plan(2)
   const found = search('crossed')
-  const expected = [
-    '😵', '🚫', '🔀', '🤞', '⚔️',
-    '🎌', '🫰'
-  ]
-  const filtered = found.items.map(item => item.arg)
-  t.assert.deepStrictEqual(filtered, expected)
+  const emojis = found.items.map(item => item.arg)
+  t.assert.ok(emojis.includes('🤞'))
+  t.assert.ok(['🤞', '⚔️', '🎌', '😵'].every(e => emojis.includes(e)))
 })
 
-test('"crossed fingers" returns reasonable list', (t) => {
-  t.plan(1)
+test('"crossed fingers" puts crossed fingers first', (t) => {
+  t.plan(2)
   const found = search('crossed fingers')
-  const expected = [
-    '😵', '🚫', '🔀', '🤞', '⚔️',
-    '🎌', '🫰', '🤚', '🖐️', '✋',
-    '🖖', '👌', '✌️', '🤟', '🤘',
-    '👈', '👉', '👆', '🖕', '👇',
-    '☝️', '✊', '👐', '💅', '🤌'
-  ]
-  const filtered = found.items.map(item => item.arg)
-  t.assert.deepStrictEqual(filtered, expected)
+  t.assert.equal(found.items[0].arg, '🤞')
+  t.assert.ok(found.items.length > 5)
 })

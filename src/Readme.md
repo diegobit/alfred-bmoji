@@ -3,7 +3,7 @@
 A rewrite in Blood of alfred-emoji by James Sumners:
 https://github.com/jsumners/alfred-emoji
 
-Type an emoji name, or alias, to find it and copy it.
+Type an emoji name or keyword in English or Italian to find it and copy it.
 
     emoji [query]
 
