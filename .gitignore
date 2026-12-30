@@ -1,6 +1,7 @@
 sandbox.js
 
-src/emoji.pack.json
+src/data.blood
+test/original/emoji.pack.json
 
 output/
 *.alfredworkflow

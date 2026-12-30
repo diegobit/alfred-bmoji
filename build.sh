@@ -5,7 +5,8 @@ set -e
 cd $(dirname $0)
 parentDir=$(pwd)
 
-[ ! -d output ] && mkdir output
+rm -rf output
+mkdir output
 cd output
 
 cp ${parentDir}/src/info.plist.xml ./info.plist
@@ -21,8 +22,8 @@ echo "Creating emoji pack ..."
 cd ${parentDir}
 node ./lib/genpack.js
 
-echo "Generating jxa compatible source ..."
-npm run webpack
+echo "Building the program ..."
+npm run program
 
 echo "Updating version ..."
 cd output
@@ -33,10 +34,6 @@ echo "Injecting readme ..."
 readme="${parentDir}/src/Readme.md"
 sed -i '' -e "/{{readme}}/{r ${readme}" -e 'd' -e '}' info.plist
 
-echo "Injecting auto-update script ..."
-update="$(mktemp)"
-cat ${parentDir}/src/update.sh | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' > ${update}
-sed -i '' -e "/{{update_script}}/{r ${update}" -e 'd' -e '}' info.plist
-
 echo "Bundling workflow ..."
+rm -f ${parentDir}/alfred-emoji.alfredworkflow
 zip -Z deflate -rq9 ${parentDir}/alfred-emoji.alfredworkflow * -x etc

@@ -1,0 +1,180 @@
+namespace emoji
+
+/// How to show the results: `tone` is an index into the five skin tones, and `paste` is for a
+/// workflow started from a snippet.
+@derive(Copy)
+pub struct Look {
+    tone: Option<u64> = .None
+    paste: bool = false
+}
+
+/// The tone for the `skin_tone` variable: `0` to `4`, `random`, or no tone for anything else.
+pub fn parse_tone(value: str) -> Option<u64> needs { std.sys.Random } {
+    match value {
+        "0" => .Some(0),
+        "1" => .Some(1),
+        "2" => .Some(2),
+        "3" => .Some(3),
+        "4" => .Some(4),
+        "random" => random_tone(std.rand.below(8) ?? 0),
+        _ => .None,
+    }
+}
+
+/// The tone for a random `draw` in `0..8`. The original rounds a number from 0 to 4, so the first
+/// and the last tone are half as likely as the others. There 0 also counts as no tone, unlike "0".
+pub fn random_tone(draw: u64) -> Option<u64> {
+    let tone = (draw + 1) / 2
+    if tone == 0 { .None } else { .Some(tone) }
+}
+
+/// Appends the results for `query` to `out` as Alfred's JSON: every emoji for an empty query,
+/// otherwise the emoji of the keywords that contain a term. They follow the order of the terms,
+/// then of the keywords, without repeats.
+pub fn search(query: str, look: Look, mut out: std.bytes.Bytes) {
+    out.push_str("{\"items\":[")
+    let first = out.len()
+    if query.is_empty() {
+        for id in 0..data.LISTED { push_item(mut out, first, id, look) }
+    } else {
+        let seen = Vec.filled<bool>(data.HAS_TONES.len(), false)
+        for term in split_terms(query) {
+            push_matches(mut out, first, term, look, mut seen)
+        }
+    }
+    out.push_str("]}")
+}
+
+/// Splits like JavaScript's `query.replace(/[:]/g, '').split(/\s+/)`: a space at the start or at
+/// the end leaves an empty term, which every keyword contains.
+pub fn split_terms(query: str) -> Vec<str> {
+    let terms: Vec<str> = []
+    let term = ""
+    let in_space = false
+    for char in query.chars() {
+        if char == ':' { continue }
+        let space = is_js_space(char)
+        if space && !in_space { terms.push(std.mem.take(mut term)) }
+        if !space { term.push_char(char) }
+        in_space = space
+    }
+    terms.push(term)
+    terms
+}
+
+/// What `\s` matches in JavaScript.
+priv fn is_js_space(char: u32) -> bool {
+    match char {
+        0x20 | 0xa0 | 0x1680 | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff => true,
+        _ => (char >= 0x09 && char <= 0x0d) || (char >= 0x2000 && char <= 0x200a),
+    }
+}
+
+priv fn push_matches(mut out: std.bytes.Bytes, first: u64, term: str, look: Look, mut seen: Vec<bool>) {
+    let end = data.KEYWORDS.len()
+    let keyword: u64 = 0
+    let at = std.bytes.find(data.KEYWORDS, 0, end, term)
+    while at < end {
+        while data.KEYWORD_STARTS[keyword + 1].to_u64() <= at { keyword = keyword + 1 }
+        for i in data.FOUND_STARTS[keyword].to_u64()..data.FOUND_STARTS[keyword + 1].to_u64() {
+            let id = data.FOUND[i].to_u64()
+            if !seen[id] {
+                seen[id] = true
+                push_item(mut out, first, id, look)
+            }
+        }
+        // One match is enough: go on from the next keyword.
+        at = std.bytes.find(data.KEYWORDS, data.KEYWORD_STARTS[keyword + 1].to_u64(), end, term)
+    }
+}
+
+/// Text `at` of `texts`, which is `data.TEXTS`.
+priv fn text(texts: [u8], at: u64) -> [u8] {
+    texts[data.TEXT_STARTS[at].to_u64()..data.TEXT_STARTS[at + 1].to_u64()]
+}
+
+priv fn push_item(mut out: std.bytes.Bytes, first: u64, id: u64, look: Look) {
+    let name = text(data.TEXTS, id * 4)
+    let symbol = text(data.TEXTS, id * 4 + 1)
+    let slug = text(data.TEXTS, id * 4 + 2)
+    let code = text(data.TEXTS, id * 4 + 3)
+    let tone = if data.HAS_TONES[id] == 1 { look.tone } else { Option<u64>.None }
+    let verb = if look.paste { "Paste" } else { "Copy" }
+    let place = if look.paste { "as snippet" } else { "to clipboard" }
+
+    if out.len() > first { out.push_byte(',') }
+    out.push_str("{\"uid\":\"")
+    out.push_bytes(name)
+    out.push_str("\",\"title\":\"")
+    out.push_bytes(name)
+    out.push_str("\",\"subtitle\":\"")
+    out.push_str(verb)
+    out.push_str(" \\\"")
+    push_toned(mut out, symbol, tone)
+    out.push_str("\\\" (")
+    out.push_bytes(name)
+    out.push_str(") ")
+    out.push_str(place)
+    out.push_str("\",\"arg\":\"")
+    push_toned(mut out, symbol, tone)
+    out.push_str("\",\"autocomplete\":\"")
+    out.push_bytes(name)
+    out.push_str("\",\"icon\":{\"path\":\"./icons/")
+    out.push_bytes(slug)
+    if tone is .Some(t) {
+        out.push_byte('_')
+        out.push_u64(t)
+    }
+    // alt copies the slug, shift the symbol without a skin tone, ctrl the code point
+    out.push_str(".png\"},\"mods\":{\"alt\":{\"subtitle\":\"")
+    push_mod(mut out, ":", slug, ":", symbol, slug, verb, place)
+    out.push_str("},\"shift\":{\"subtitle\":\"")
+    push_mod(mut out, "", symbol, "", name, slug, verb, place)
+    out.push_str("},\"ctrl\":{\"subtitle\":\"")
+    push_mod(mut out, "U+", code, "", symbol, slug, verb, place)
+    out.push_str("}}}")
+}
+
+/// The subtitle, argument and icon of a modifier key that copies `before`, `value` and `after`.
+priv fn push_mod(
+    mut out: std.bytes.Bytes, before: str, value: [u8], after: str, label: [u8], slug: [u8], verb: str, place: str,
+) {
+    out.push_str(verb)
+    out.push_str(" \\\"")
+    out.push_str(before)
+    out.push_bytes(value)
+    out.push_str(after)
+    out.push_str("\\\" (")
+    out.push_bytes(label)
+    out.push_str(") ")
+    out.push_str(place)
+    out.push_str("\",\"arg\":\"")
+    out.push_str(before)
+    out.push_bytes(value)
+    out.push_str(after)
+    out.push_str("\",\"icon\":{\"path\":\"./icons/")
+    out.push_bytes(slug)
+    out.push_str(".png\"}")
+}
+
+/// Appends `symbol` with a skin tone: before every zero width joiner, or at the end without any.
+priv fn push_toned(mut out: std.bytes.Bytes, symbol: [u8], tone: Option<u64>) {
+    let .Some(t) = tone else { out.push_bytes(symbol); return }
+    let modifier = data.MODIFIERS[t * 4..t * 4 + 4]
+    let joiner = b"\xe2\x80\x8d"
+    let from: u64 = 0
+    let at = std.bytes.find(symbol, 0, symbol.len(), joiner)
+    if at == symbol.len() {
+        out.push_bytes(symbol)
+        out.push_bytes(modifier)
+        return
+    }
+    while at < symbol.len() {
+        out.push_bytes(symbol[from..at])
+        out.push_bytes(modifier)
+        out.push_bytes(joiner)
+        from = at + joiner.len()
+        at = std.bytes.find(symbol, from, symbol.len(), joiner)
+    }
+    out.push_bytes(symbol[from..symbol.len()])
+}

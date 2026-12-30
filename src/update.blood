@@ -1,0 +1,85 @@
+namespace emoji
+
+priv const LATEST_RELEASE: str = "https://api.github.com/repos/diegobit/alfred-emoji/releases/latest"
+priv const INFO_PLIST: str = "info.plist"
+priv const CHECK_AFTER_SECONDS: i64 = 86_400
+
+/// Runs after every copied emoji, in the workflow's folder. The age of `info.plist` limits the
+/// check to one a day: when the version is the latest, touching the file starts another day.
+/// Otherwise this downloads the latest release and opens it, so that Alfred installs it. Without a
+/// release, or when the network doesn't answer, it does nothing.
+pub fn update() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
+    let version = std.sys.Env.var("alfred_workflow_version") ?? ""
+    if version.is_empty() { return unset("alfred_workflow_version") }
+    let name = std.sys.Env.var("alfred_workflow_name") ?? ""
+    if name.is_empty() { return unset("alfred_workflow_name") }
+
+    if !check_is_due() { return 0 }
+    let latest = release_version(run("curl", ["--silent", LATEST_RELEASE]) ?? "") ?? ""
+    if latest.is_empty() { return 0 }
+    if latest == version {
+        std.sys.Fs.set_times(INFO_PLIST, .Now, .Now) ?? ()
+        return 0
+    }
+    let url = download_url(run("curl", ["--silent", LATEST_RELEASE]) ?? "") ?? ""
+    if url.is_empty() { return 0 }
+    install(url, name)
+    0
+}
+
+priv fn unset(variable: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("'$variable' must be set.")
+    1
+}
+
+priv fn check_is_due() -> bool needs { std.sys.Fs, std.sys.Clock } {
+    let second: i64 = 1_000_000_000
+    let .Ok(stat) = try std.sys.Fs.stat(INFO_PLIST) else { return false }
+    std.sys.Clock.wall().ns / second - stat.modified.ns / second > CHECK_AFTER_SECONDS
+}
+
+/// The output of a program that succeeds.
+priv fn run(program: str, args: Vec<str>) -> Option<str> needs { std.sys.Process } {
+    let command = std.sys.command(program)
+    for arg in args { std.sys.arg(mut command, arg) }
+    try { .Some(std.sys.Process.run(command)?.stdout) } catch {
+        std.sys.IoError { .. } => .None,
+        std.sys.Nonzero { .. } => .None,
+    }
+}
+
+priv fn install(url: str, name: str) needs { std.sys.Process } {
+    let .Some(temporary) = run("mktemp", []) else { return }
+    let file = "${temporary.trim()}.alfredworkflow"
+    let title = "with title \"$name\" subtitle \"A new version is available\""
+    let _ = run("osascript", ["-e", "display notification \"Downloading and installing…\" $title"])
+    // --fail: an error page is not a workflow
+    if run("curl", ["--silent", "--fail", "--location", "--output", file.clone(), url.clone()]).is_none() { return }
+    let _ = run("open", [file])
+}
+
+/// The version in GitHub's description of a release, without the `v` of its tag.
+pub fn release_version(response: str) -> Option<str> {
+    let .Some(tag) = field(response, "tag_name", "") else { return .None }
+    .Some(if tag.starts_with("v") { tag[1..].clone() } else { tag })
+}
+
+/// The address of the workflow in GitHub's description of a release.
+pub fn download_url(response: str) -> Option<str> {
+    field(response, "browser_download_url", ".alfredworkflow\"")
+}
+
+/// The string `name` in the first line of `response` that has `name` and then `ending`. GitHub
+/// puts every field on a line of its own.
+priv fn field(response: str, name: str, ending: str) -> Option<str> {
+    for line in response.lines() {
+        let .Ok(at) = try line.find(name) else { continue }
+        if (try line.find_from(ending, at + name.len())).is_err() { continue }
+        let start = "$name\": \""
+        let .Ok(from) = try std.text.rfind(line, start) else { return .None }
+        let .Ok(to) = try std.text.rfind(line, "\"") else { return .None }
+        let first = from + start.len()
+        return if first <= to { .Some(line[first..to].clone()) } else { .None }
+    }
+    .None
+}

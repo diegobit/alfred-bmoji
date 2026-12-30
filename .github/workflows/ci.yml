@@ -15,6 +15,11 @@ jobs:
     steps:
     - uses: actions/checkout@main
     - uses: actions/setup-node@main
+    - name: Install Blood
+      run: |
+        git clone -q --depth 1 --branch v0.0.23 https://github.com/anomalyco/blood "$RUNNER_TEMP/blood"
+        sh "$RUNNER_TEMP/blood/tools/install/install.sh" --version 0.0.23
+        echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
     - run: npm install
     - run: npm test
     - run: ./build.sh

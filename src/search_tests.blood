@@ -1,0 +1,26 @@
+namespace emoji
+
+test "splits a query like the original" {
+    assert split_terms("thumbs up") == ["thumbs", "up"]
+    assert split_terms(":thumbs_up:") == ["thumbs_up"]
+    assert split_terms("fruit \t\u{a0}banana") == ["fruit", "banana"]
+    assert split_terms(" up ") == ["", "up", ""]
+    assert split_terms(" ") == ["", ""]
+    assert split_terms(":") == [""]
+    assert split_terms("a : b") == ["a", "b"]
+    assert split_terms("a\u{200b}b") == ["a\u{200b}b"]
+}
+
+test "a random tone is one of the five, and the first one counts as none" {
+    let tones = [random_tone(draw) ?? 0 for draw in 0u64..8]
+    assert tones == [0, 1, 1, 2, 2, 3, 3, 4]
+}
+
+test "reads the skin tone variable" {
+    provide { std.sys.Random.Live } {
+        assert parse_tone("0") == .Some(0)
+        assert parse_tone("4") == .Some(4)
+        for value in ["", "5", "-1", "medium"] { assert parse_tone(value).is_none() }
+        for _ in 0..100 { assert (parse_tone("random") ?? 0) < 5 }
+    }
+}

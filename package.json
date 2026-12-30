@@ -1,14 +1,15 @@
 {
   "version": "2.4.0",
   "scripts": {
-    "webpack": "webpack",
+    "program": "blood build emoji.main --release --lto full -o output/alfred-emoji",
+    "original": "webpack",
     "clean": "rm -f *.alfredworkflow; rm -rf output/*",
     "build": "./build.sh",
     "genpack": "node lib/genpack.js",
     "load": "npm run build && open alfred-emoji.alfredworkflow",
-    "pretest": "npm run genpack",
-    "test": "node --test",
-    "test-ci": "c8 node --test",
+    "pretest": "npm run genpack && npm run program && npm run original",
+    "test": "blood test && node --test \"test/*.test.js\"",
+    "test-all": "ALL_QUERIES=1 npm test",
     "lint": "standard | snazzy",
     "lint-ci": "standard"
   },
@@ -17,7 +18,6 @@
     "test"
   ],
   "devDependencies": {
-    "c8": "^10.1.3",
     "emojilib": "^4.0.3",
     "fontkit": "^1.8.1",
     "pre-commit": "^1.2.2",

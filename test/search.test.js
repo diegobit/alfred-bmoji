@@ -1,7 +1,12 @@
 'use strict'
 
 const test = require('node:test')
-const search = require('../src/search')
+const { searchText } = require('./lib/workflow')
+
+const search = (query, skinTone, pasteByDefault) => JSON.parse(searchText(query, {
+  ...skinTone == null ? {} : { skin_tone: String(skinTone) },
+  ...pasteByDefault ? { snippetapp: 'com.apple.TextEdit' } : {}
+}))
 
 test('does not include null results', (t) => {
   t.plan(1)
@@ -158,7 +163,7 @@ test('finds "+1" with random skin tone', (t) => {
   t.assert.ok(
     [
       '👍',
-      '👍🏻',
+      '👍🏼',
       '👍🏽',
       '👍🏾',
       '👍🏿'
@@ -188,12 +193,6 @@ test('finds 👨‍👩‍👦', (t) => {
   t.plan(1)
   const found = search('family')
   t.assert.equal(found.items.filter(i => i.title === 'family man, woman, boy').length, 1)
-})
-
-test('handles emoji the system does not recognize', (t) => {
-  t.plan(1)
-  const item = search.internals.alfredItem(undefined, '🤷🏼')
-  t.assert.equal(item, undefined)
 })
 
 test('enables ctrl-modifier', (t) => {

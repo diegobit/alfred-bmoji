@@ -203,9 +203,7 @@
         <key>escaping</key>
         <integer>102</integer>
         <key>script</key>
-        <string>
-          {{update_script}}
-        </string>
+        <string>exec ./alfred-emoji update</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>
@@ -246,7 +244,7 @@
         <key>runningsubtext</key>
         <string>Loading results...</string>
         <key>script</key>
-        <string>osascript -l JavaScript emoji.js "$1" 2&gt;&amp;1</string>
+        <string>exec ./alfred-emoji search "$1"</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>

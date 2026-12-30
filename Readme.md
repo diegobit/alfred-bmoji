@@ -1,9 +1,12 @@
 # alfred-emoji
 
-[![Build Status](https://travis-ci.org/jsumners/alfred-emoji.svg?branch=master)](https://travis-ci.org/jsumners/alfred-emoji)
-
 An [Alfred workflow][alfred] that makes it easy to search for emoji and copy
 them to the clipboard 🤘.
+
+This is a fork of [jsumners/alfred-emoji][original] that finds the same emoji
+but answers in about 5 ms instead of 100. The original loads its whole emoji
+list with JavaScript on every key press. Here a small program written in
+[Blood][blood] has the list built in.
 
 ![screenshot](images/screenshot.png)
 
@@ -22,8 +25,8 @@ them to the clipboard 🤘.
 
 [Download the provided Alfred workflow][releases].
 
-Notice: This workflow relies on JXA (JavaScript for Automation) that is built
-into macOS.
+Notice: The program in this workflow needs a Mac with Apple silicon and macOS
+15 or later. On other Macs, use the [original][original].
 
 ## Usage
 
@@ -80,7 +83,19 @@ Trigger the workflow with either a custom hotkey or a custom snippet.
 2. `npm install`
 3. `npm run build`
 
-Note: Node.js >= 20 is required.
+Note: Node.js >= 20 and [Blood][blood] 0.0.23 are required. They are only for
+building: the workflow itself doesn't need them.
+
+## Testing
+
+* `npm test` compares the program with the original JavaScript, which is in
+  `test/original`. It takes less than a minute.
+* `npm run test-all` also searches every piece of every keyword: about 200,000
+  more queries, in two minutes.
+* `ORIGINAL=/path/to/emoji.js npm test` compares with the `emoji.js` of an
+  installed workflow instead. It must have the same emoji data.
+* `test/bench.py ORIGINAL_WORKFLOW_FOLDER output` compares the speed, after
+  `npm run build`.
 
 ## Loading the Workflow into Alfred
 
@@ -90,8 +105,8 @@ Note: Node.js >= 20 is required.
 
 This is based on the original work by [Carlos Galdino][carlos]. His project
 seems to be unmaintained (some emoji don't copy and some newer are missing).
-Whereas his project is based on the Ruby language, this one is based on
-JavaScript.
+Whereas his project is based on the Ruby language, James Sumners' is based on
+JavaScript, and this fork on Blood.
 
 ## Other
 
@@ -104,6 +119,8 @@ JavaScript.
 
 [alfred]: https://alfredapp.com/
 [carlos]: https://github.com/carlosgaldino/alfred-emoji-workflow/
-[releases]: https://github.com/jsumners/alfred-emoji/releases
+[blood]: https://github.com/anomalyco/blood
+[original]: https://github.com/jsumners/alfred-emoji
+[releases]: https://github.com/diegobit/alfred-emoji/releases
 [alfredforum]: https://www.alfredforum.com/topic/11126-alfred-emoji-search-emojis-by-name-or-keyword/
 [emojilib]: https://github.com/muan/emojilib
