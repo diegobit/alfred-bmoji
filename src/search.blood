@@ -206,10 +206,31 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
 
     if matched.is_empty() { return }
 
+    // For multi-word queries, prefer emojis matching every term so single-term noise
+    // (like "freddo" or "tired" for "red heart") doesn't pollute results when full matches exist.
+    let num_terms = terms.len().to_u16()
+    let has_all_strong = false
+    let has_all_terms = false
+    if num_terms >= 2 {
+        for raw_id in matched {
+            let id = raw_id.to_u64()
+            if strong_count[id] == num_terms {
+                has_all_strong = true
+                has_all_terms = true
+                break
+            }
+            if strong_count[id] + weak_count[id] == num_terms {
+                has_all_terms = true
+            }
+        }
+    }
+
     // Pack descending final_score in high 48 bits and ascending id in low 16 bits.
     let keys = Vec.with_capacity<u64>(matched.len())
     for raw_id in matched {
         let id = raw_id.to_u64()
+        if has_all_strong && strong_count[id] < num_terms { continue }
+        if !has_all_strong && has_all_terms && (strong_count[id] + weak_count[id]) < num_terms { continue }
         let final_score =
             strong_count[id].to_u64() * 10_000
             + weak_count[id].to_u64() * 1_000
@@ -348,13 +369,12 @@ priv fn push_item(mut out: std.bytes.Bytes, first: u64, id: u64, look: Look) {
     let code = text(data.TEXTS, id * 5 + 3)
     let toned = text(data.TEXTS, id * 5 + 4)
     let tone = if toned.len() > 0 { look.tone } else { Option<u64>.None }
-    let verb = if look.paste { "Paste" } else { "Copy" }
-    let place = if look.paste { "as snippet" } else { "to clipboard" }
+    let verb = "Paste"
+    let place = if look.paste { "as snippet" } else { "into frontmost app" }
 
     if out.len() > first { out.push_byte(',') }
-    out.push_str("{\"uid\":\"")
-    out.push_bytes(name)
-    out.push_str("\",\"title\":\"")
+    // Omit `uid` so Alfred preserves our relevance ranking instead of reordering by usage history.
+    out.push_str("{\"title\":\"")
     out.push_bytes(name)
     out.push_str("\",\"subtitle\":\"")
     out.push_str(verb)

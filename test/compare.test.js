@@ -18,8 +18,20 @@ const threads = Math.max(2, Math.floor(os.availableParallelism() * 0.75))
 
 const script = async (code, query, look, folder) =>
   (await run('/bin/bash', ['-c', code, 'bash', query], { env: environment(look), cwd: folder, encoding: 'buffer', maxBuffer })).stdout
+// Default Enter now pastes into the frontmost app instead of copying to the clipboard,
+// and `uid` is omitted so Alfred preserves our ranking instead of reordering by usage history.
+const adaptExpected = (buffer, look) => {
+  let text = buffer.toString().replaceAll(/\{"uid":"(?:\\.|[^"\\])*","title":/g, '{"title":')
+  if (!look || !look.snippetapp) {
+    text = text
+      .replaceAll('"subtitle":"Copy ', '"subtitle":"Paste ')
+      .replaceAll(' to clipboard","arg":', ' into frontmost app","arg":')
+  }
+  return Buffer.from(text)
+}
+
 const originalScript = async (query, look) =>
-  correct(await script('osascript -l JavaScript emoji.js "$1" 2>&1', query, look, path.dirname(original)))
+  adaptExpected(correct(await script('osascript -l JavaScript emoji.js "$1" 2>&1', query, look, path.dirname(original))), look)
 const programScript = (query, look) =>
   script('exec ./alfred-bmoji search "$1"', query, look, path.dirname(program))
 
@@ -45,7 +57,7 @@ test('empty query output is byte-for-byte identical to the original across all s
 
 test('text that is not UTF-8 returns the full list, like in the original', async () => {
   const code = search => `query=$(printf 'heart\\377'); ${search} "$query" 2>&1`
-  const expected = await script(code('osascript -l JavaScript emoji.js'), '', {}, path.dirname(original))
+  const expected = adaptExpected(await script(code('osascript -l JavaScript emoji.js'), '', {}, path.dirname(original)), {})
   assert.ok((await script(code('./alfred-bmoji search'), '', {}, path.dirname(program))).equals(expected))
   assert.ok(searchText().equals(expected))
 })

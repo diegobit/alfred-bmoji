@@ -194,11 +194,13 @@ test('case, accent, and apostrophe folding produce identical results', () => {
 })
 
 test('ranking: exact and multi-word matches strictly outrank substring noise', () => {
-  // "red heart" must not put "tired" (😒) or "bored" (🥱) ahead of ❤️
+  // "red heart" must put ❤️ first and exclude unrelated single-word substring noise (❄️ freddo, 😓 tired, 😒 tired, 🥱 bored)
   const redHeart = search('red heart').map(i => i.arg)
   assert.equal(redHeart[0], '❤️')
-  assert.ok(redHeart.indexOf('❤️') < (redHeart.includes('😒') ? redHeart.indexOf('😒') : Infinity))
-  assert.ok(redHeart.indexOf('❤️') < (redHeart.includes('🥱') ? redHeart.indexOf('🥱') : Infinity))
+  assert.ok(!redHeart.includes('❄️'))
+  assert.ok(!redHeart.includes('😓'))
+  assert.ok(!redHeart.includes('😒'))
+  assert.ok(!redHeart.includes('🥱'))
 
   // Short 2-letter queries ("ok", "id", "tv") do not drown in mid-word substring matches
   const ok = search('ok').map(i => i.arg)
@@ -218,12 +220,20 @@ test('empty, whitespace-only, and colon-only queries return the full list', () =
   assert.deepStrictEqual(search(' : ').map(i => i.arg), full)
 })
 
+test('default subtitle pastes into frontmost app, snippet mode pastes as snippet', () => {
+  const normal = search('red heart')[0]
+  assert.equal(normal.subtitle, 'Paste "❤️" (red heart) into frontmost app')
+  const snippet = search('red heart', { snippetapp: 'com.apple.Notes' })[0]
+  assert.equal(snippet.subtitle, 'Paste "❤️" (red heart) as snippet')
+})
+
 test('no duplicate items and valid Alfred item structure on varied queries', () => {
   for (const query of ['a', 'heart', 'cuore', 'non lo so', 'pollice in su', 'gatto', 'qwertyuiop']) {
     const items = search(query)
-    const uids = items.map(i => i.uid)
-    assert.equal(uids.length, new Set(uids).size, `duplicate uids for ${query}`)
+    const titles = items.map(i => i.title)
+    assert.equal(titles.length, new Set(titles).size, `duplicate titles for ${query}`)
     for (const item of items.slice(0, 10)) {
+      assert.equal(item.uid, undefined, 'uid must be omitted so Alfred preserves ranking')
       assert.ok(item.title && item.arg && item.subtitle && item.icon.path.startsWith('./icons/'))
       assert.ok(item.mods.alt.arg.startsWith(':') && item.mods.ctrl.arg.startsWith('U+'))
     }

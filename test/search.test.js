@@ -77,10 +77,11 @@ test('applies modifier if possible', (t) => {
   t.assert.ok(Object.keys(found.items).length > 0)
 })
 
-test('enables uid', (t) => {
-  t.plan(1)
+test('omits uid so Alfred preserves ranking order', (t) => {
+  t.plan(2)
   const found = search('grimacing')
-  t.assert.ok(found.items[0].uid === 'grimacing face')
+  t.assert.equal(found.items[0].title, 'grimacing face')
+  t.assert.equal(found.items[0].uid, undefined)
 })
 
 test('enables autocomplete', (t) => {
@@ -220,5 +221,5 @@ test('"crossed fingers" puts crossed fingers first', (t) => {
   t.plan(2)
   const found = search('crossed fingers')
   t.assert.equal(found.items[0].arg, '🤞')
-  t.assert.ok(found.items.length > 5)
+  t.assert.ok(found.items.length >= 1)
 })

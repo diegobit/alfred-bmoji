@@ -59,14 +59,13 @@ or `emoji cuore rosso`. Then press:
 
 | Keys | What happens | Example |
 | --- | --- | --- |
-| <kbd>↵</kbd> | Copies the emoji | 👍🏽 |
-| <kbd>⌘</kbd> <kbd>↵</kbd> | Pastes the emoji into the app in front | 👍🏽 |
-| <kbd>⇧</kbd> <kbd>↵</kbd> | Copies the emoji without a skin tone | 👍 |
-| <kbd>⌥</kbd> <kbd>↵</kbd> | Copies its code | `:thumbs_up:` |
-| <kbd>⌃</kbd> <kbd>↵</kbd> | Copies its code point | `U+1F44D` |
+| <kbd>↵</kbd> | Pastes the emoji into the app in front | 👍🏽 |
+| <kbd>⌘</kbd> <kbd>↵</kbd> | Copies the emoji to the clipboard | 👍🏽 |
+| <kbd>⇧</kbd> <kbd>↵</kbd> | Pastes the emoji without a skin tone | 👍 |
+| <kbd>⌥</kbd> <kbd>↵</kbd> | Pastes its code | `:thumbs_up:` |
+| <kbd>⌃</kbd> <kbd>↵</kbd> | Pastes its code point | `U+1F44D` |
 
-You can also give the workflow a hotkey or a snippet trigger in Alfred. When
-you start it from a snippet, <kbd>↵</kbd> pastes the emoji.
+You can also give the workflow a hotkey or a snippet trigger in Alfred.
 
 ### Skin tone
 

@@ -3,17 +3,17 @@
 A rewrite in Blood of alfred-emoji by James Sumners:
 https://github.com/jsumners/alfred-emoji
 
-Type an emoji name or keyword in English or Italian to find it and copy it.
+Type an emoji name or keyword in English or Italian to find it and paste or copy it.
 
     emoji [query]
 
-return (↵) : Copy the symbol of the selected emoji (e.g. 🤣) to your clipboard.
+return (↵) : Paste the symbol of the selected emoji (e.g. 🤣) directly into your frontmost application.
 
-alt + return (⌥↵) : Copy the code of the selected emoji (e.g. ":rofl:") to your clipboard.
+cmd + return (⌘↵) : Copy the symbol of the selected emoji (e.g. 🤣) to your clipboard.
 
-cmd + return (⌘↵) : Paste the symbol of the selected emoji (e.g. 🤣) directly to your frontmost application.
+alt + return (⌥↵) : Paste the code of the selected emoji (e.g. ":rofl:") into your frontmost application.
 
-ctrl + return (⌃↵): Copy the codepoint of the selected emoji (e.g. "U+1F923") to your clipboard.
+ctrl + return (⌃↵): Paste the codepoint of the selected emoji (e.g. "U+1F923") into your frontmost application.
 
 ## Automatic Updates
 
