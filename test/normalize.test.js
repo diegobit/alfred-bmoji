@@ -35,6 +35,8 @@ test('enVariants generates singular and plural forms', () => {
   assert.ok(enVariants('hearts').includes('heart'))
   assert.ok(enVariants('baby').includes('babies'))
   assert.ok(enVariants('babies').includes('baby'))
+  assert.ok(enVariants('fly').includes('flies'))
+  assert.ok(enVariants('flies').includes('fly'))
   assert.ok(enVariants('child').includes('children'))
   assert.ok(enVariants('children').includes('child'))
   assert.ok(enVariants('leaf').includes('leaves'))

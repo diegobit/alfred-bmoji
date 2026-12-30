@@ -99,6 +99,11 @@ test('usage learning never lets a lower tier or substring outrank a higher tier'
     // Heavily using 🫀 globally still never beats ❤️ (exact full name) on "red heart".
     for (let i = 0; i < 20; i++) runRecord('🫀', 'anatomical', dir)
     assert.equal(runSearch('red heart', dir).items[0].arg, '❤️')
+
+    // Picking a prefix match (🥕 "carrot") repeatedly for "car" must never outrank exact "car" matches (🚗).
+    for (let i = 0; i < 5; i++) runRecord('🥕', 'car', dir)
+    const car = runSearch('car', dir).items.map(i => i.arg)
+    assert.ok(car.indexOf('🚗') < car.indexOf('🥕'))
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

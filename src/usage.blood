@@ -134,13 +134,17 @@ pub fn resolve_slug(picked: str) -> Option<str> {
         return .None
     }
 
-    // U+XXXX (ctrl modifier)
+    // U+XXXX (ctrl modifier): only record when the code point uniquely identifies one emoji.
     if trimmed.len() >= 3 && trimmed.starts_with("U+") {
         let target = trimmed[2..]
+        let found: Option<str> = .None
         for id in 0..data.COUNT {
-            if data_field(id, 3) == target { return .Some(data_field(id, 2)) }
+            if data_field(id, 3) == target {
+                if found.is_some() { return .None }
+                found = .Some(data_field(id, 2))
+            }
         }
-        return .None
+        return found
     }
 
     // Exact symbol match (fast path for default/no-tone emoji)

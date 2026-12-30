@@ -152,6 +152,7 @@ const CURATED = [
   ['mice', '🐭', 3],
   ['leaves', '🍁', 3],
   ['cherries', '🍒', 1],
+  ['flies', '🪰', 1],
   ['boxes', '🍱', 3]
 ]
 

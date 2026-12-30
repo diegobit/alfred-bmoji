@@ -6,6 +6,8 @@ test "resolves symbols, skin-toned emoji, slugs, and code points" {
     assert resolve_slug("👍🏽") == .Some("thumbs_up")
     assert resolve_slug(":red_heart:") == .Some("red_heart")
     assert resolve_slug("U+1F44D") == .Some("thumbs_up")
+    assert resolve_slug("U+1F1EE").is_none()
+    assert resolve_slug("U+1F469").is_none()
     assert resolve_slug("not_an_emoji").is_none()
 }
 

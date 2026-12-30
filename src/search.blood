@@ -206,15 +206,17 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
     let count = data.COUNT
     let total_score = Vec.filled<u32>(count, 0)
     let strong_count = Vec.filled<u16>(count, 0)
+    let exact_count = Vec.filled<u16>(count, 0)
     let weak_count = Vec.filled<u16>(count, 0)
     let phrase_bonus = Vec.filled<u16>(count, 0)
     let seen = Vec.filled<bool>(count, false)
     let matched: Vec<u16> = []
 
     // Per-term scratchpad using stamp to avoid re-zeroing on every term.
+    // `term_rank`: 0 = none, 1 = substring, 2 = prefix, 3 = exact.
     let term_stamp = Vec.filled<u16>(count, 0)
     let term_best = Vec.filled<u16>(count, 0)
-    let term_strong = Vec.filled<bool>(count, false)
+    let term_rank = Vec.filled<u8>(count, 0)
     let touched: Vec<u16> = []
 
     if terms.len() >= 2 {
@@ -225,7 +227,7 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
     let stamp: u16 = 0
     for term in terms {
         stamp = stamp + 1
-        scan_term(term, stamp, mut term_stamp, mut term_best, mut term_strong, mut touched)
+        scan_term(term, stamp, mut term_stamp, mut term_best, mut term_rank, mut touched)
         for raw_id in touched {
             let id = raw_id.to_u64()
             if !seen[id] {
@@ -233,8 +235,10 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
                 matched.push(raw_id)
             }
             total_score[id] = total_score[id] + term_best[id].to_u32()
-            if term_strong[id] {
+            let rank = term_rank[id]
+            if rank >= 2 {
                 strong_count[id] = strong_count[id] + 1
+                if rank == 3 { exact_count[id] = exact_count[id] + 1 }
             } else {
                 weak_count[id] = weak_count[id] + 1
             }
@@ -275,9 +279,10 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
             0
         }
         let final_score =
-            strong_count[id].to_u64() * 10_000
-            + weak_count[id].to_u64() * 1_000
+            strong_count[id].to_u64() * 100_000
+            + weak_count[id].to_u64() * 10_000
             + phrase_bonus[id].to_u64()
+            + exact_count[id].to_u64() * 1_000
             + total_score[id].to_u64()
             + bonus
         let sort_key = ((0xffff_ffffu64 - final_score) << 16) | id
@@ -356,7 +361,7 @@ priv fn scan_term(
     stamp: u16,
     mut term_stamp: Vec<u16>,
     mut term_best: Vec<u16>,
-    mut term_strong: Vec<bool>,
+    mut term_rank: Vec<u8>,
     mut touched: Vec<u16>,
 ) {
     let end = data.TOKENS.len()
@@ -372,6 +377,7 @@ priv fn scan_term(
         let is_start = at == tok_start
         let is_exact = is_start && t_len == tok_len
         if is_start || t_len >= 3 {
+            let rank: u8 = if is_exact { 3 } else if is_start { 2 } else { 1 }
             let closeness = if is_start && !is_exact && tok_len > 0 { (t_len * 8) / tok_len } else { 0 }
 
             for h in data.TOKEN_HIT_STARTS[idx].to_u64()..data.TOKEN_HIT_STARTS[idx + 1].to_u64() {
@@ -389,11 +395,11 @@ priv fn scan_term(
                 if term_stamp[id] != stamp {
                     term_stamp[id] = stamp
                     term_best[id] = score
-                    term_strong[id] = is_start
+                    term_rank[id] = rank
                     touched.push(id.to_u16())
-                } else if (is_start && !term_strong[id]) || (is_start == term_strong[id] && score > term_best[id]) {
+                } else if rank > term_rank[id] || (rank == term_rank[id] && score > term_best[id]) {
                     term_best[id] = score
-                    term_strong[id] = is_start
+                    term_rank[id] = rank
                 }
             }
         }
