@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>bundleid</key>
-  <string>com.github.jsumners.alfred-emoji</string>
+  <string>com.github.diegobit.alfred-emoji</string>
   <key>category</key>
   <string>Tools</string>
   <key>connections</key>
@@ -127,7 +127,7 @@
   <key>disabled</key>
   <false/>
   <key>name</key>
-  <string>Emoji search</string>
+  <string>Emoji search (Blood)</string>
   <key>objects</key>
   <array>
     <dict>
