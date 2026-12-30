@@ -9,6 +9,10 @@ priv const CHECK_AFTER_SECONDS: i64 = 86_400
 /// Otherwise this downloads the latest release and opens it, so that Alfred installs it. Without a
 /// release, or when the network doesn't answer, it does nothing.
 pub fn update() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
+    let picked = std.sys.Env.arg(1) ?? ""
+    if !picked.is_empty() {
+        record_usage(picked, std.sys.Env.var("bmoji_query") ?? "")
+    }
     let version = std.sys.Env.var("alfred_workflow_version") ?? ""
     if version.is_empty() { return unset("alfred_workflow_version") }
     let name = std.sys.Env.var("alfred_workflow_name") ?? ""

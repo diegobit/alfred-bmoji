@@ -1,0 +1,24 @@
+namespace emoji
+
+test "resolves symbols, skin-toned emoji, slugs, and code points" {
+    assert resolve_slug("❤️") == .Some("red_heart")
+    assert resolve_slug("👍") == .Some("thumbs_up")
+    assert resolve_slug("👍🏽") == .Some("thumbs_up")
+    assert resolve_slug(":red_heart:") == .Some("red_heart")
+    assert resolve_slug("U+1F44D") == .Some("thumbs_up")
+    assert resolve_slug("not_an_emoji").is_none()
+}
+
+test "parses usage store and caps bonuses below tier boundaries" {
+    let sample = "v1\t10\ne\tred_heart\t100\t10\nq\tfesta\tparty_popper\t10\t10\n"
+    let usage = build_usage(sample, "festa")
+    assert usage.has_any
+    let max_global: u16 = 0
+    let max_query: u16 = 0
+    for i in 0..data.COUNT {
+        if usage.global_bonus[i] > max_global { max_global = usage.global_bonus[i] }
+        if usage.query_bonus[i] > max_query { max_query = usage.query_bonus[i] }
+    }
+    assert max_global == 36
+    assert max_query == 200
+}

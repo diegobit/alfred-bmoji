@@ -23,6 +23,10 @@ Compared to the original:
   `caffe` finds `caffè`, `daccordo` finds `d’accordo`) and handles singular and
   plural forms in both English and Italian (`gatti`/`gatto`, `cani`/`cane`,
   `hearts`/`heart`, `children`/`child`).
+* **Smart learning:** remembers your most-used emoji and `query → emoji` picks
+  locally in `$alfred_workflow_data/usage.tsv` to break ties within the same
+  match tier and surface favorites on an empty query, without ever letting a
+  weaker match outrank an exact one.
 
 ## Speed
 

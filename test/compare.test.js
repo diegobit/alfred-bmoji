@@ -71,10 +71,15 @@ test('a random skin tone has the same possible results as the original', async (
   const possible = async (search) => {
     const found = new Set()
     // Each tone comes up at least once in 8, so 150 runs miss one in 1 of 100 million tests.
-    await inParallel(Array(150), async () => found.add(String(await search('+1', { skin_tone: 'random' }))))
+    await inParallel(Array(150), async () => {
+      found.add(JSON.stringify(JSON.parse(String(await search('+1', { skin_tone: 'random' }))).items))
+    })
     return [...found].sort()
   }
   const [expected, found] = await Promise.all([possible(originalScript), possible(programScript)])
   assert.deepStrictEqual(found, expected)
-  assert.deepStrictEqual(found, ['', '1', '2', '3', '4'].map(tone => String(searchText('+1', { skin_tone: tone }))).sort())
+  assert.deepStrictEqual(
+    found,
+    ['', '1', '2', '3', '4'].map(tone => JSON.stringify(JSON.parse(String(searchText('+1', { skin_tone: tone }))).items)).sort()
+  )
 })

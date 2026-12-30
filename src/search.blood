@@ -28,18 +28,56 @@ pub fn random_tone(draw: u64) -> Option<u64> {
     if tone == 0 { .None } else { .Some(tone) }
 }
 
-/// Appends the results for `query` to `out` as Alfred's JSON: every emoji for an empty query,
-/// otherwise matching emoji ranked by relevance across English and Italian names and keywords.
+/// Appends the results for `query` to `out` as Alfred's JSON without usage history.
 pub fn search(query: str, look: Look, mut out: std.bytes.Bytes) {
-    out.push_str("{\"items\":[")
-    let first = out.len()
+    search_with_usage(query, look, Usage {}, mut out)
+}
+
+/// Appends the results for `query` to `out` as Alfred's JSON: for an empty query, frequently used
+/// emoji come first followed by the rest in canonical order; otherwise matching emoji ranked by
+/// relevance plus bounded usage bonuses across English and Italian names and keywords.
+pub fn search_with_usage(query: str, look: Look, usage: Usage, mut out: std.bytes.Bytes) {
     let terms = normalize_terms(query)
     if terms.is_empty() {
-        for id in 0..data.LISTED { push_item(mut out, first, id, look) }
+        out.push_str("{\"items\":[")
+        let first = out.len()
+        if usage.has_any {
+            let used: Vec<u64> = []
+            for id in 0..data.LISTED {
+                let s = usage.empty_score[id].to_u64()
+                if s > 0 { used.push(((0xffff_ffffu64 - s) << 16) | id) }
+            }
+            used.sort()
+            for key in used { push_item(mut out, first, key & 0xffff, look) }
+            for id in 0..data.LISTED {
+                if usage.empty_score[id] == 0 { push_item(mut out, first, id, look) }
+            }
+        } else {
+            for id in 0..data.LISTED { push_item(mut out, first, id, look) }
+        }
+        out.push_str("]}")
     } else {
-        push_ranked(mut out, first, terms, look)
+        let norm = join_terms(terms)
+        out.push_str("{\"variables\":{\"bmoji_query\":\"")
+        push_json_escaped(mut out, norm)
+        out.push_str("\"},\"items\":[")
+        let first = out.len()
+        push_ranked(mut out, first, terms, look, usage)
+        out.push_str("]}")
     }
-    out.push_str("]}")
+}
+
+priv fn push_json_escaped(mut out: std.bytes.Bytes, text: str) {
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b == '"' {
+            out.push_str("\\\"")
+        } else if b == '\\' {
+            out.push_str("\\\\")
+        } else if b >= 0x20 {
+            out.push_byte(b)
+        }
+    }
 }
 
 /// Normalizes a query into unique, lowercase, accent-folded terms (up to 64).
@@ -144,7 +182,7 @@ priv fn push_folded(mut out: std.bytes.Bytes, char: u32) {
     }
 }
 
-priv fn push_utf8(mut out: std.bytes.Bytes, char: u32) {
+pub fn push_utf8(mut out: std.bytes.Bytes, char: u32) {
     if char < 0x80 {
         out.push_byte(char.to_u8())
     } else if char < 0x800 {
@@ -163,8 +201,8 @@ priv fn push_utf8(mut out: std.bytes.Bytes, char: u32) {
 }
 
 /// Scores every matching emoji across all query terms (and phrase bonus for multi-word queries),
-/// sorts by descending score then canonical order, and emits Alfred items.
-priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look: Look) {
+/// applies bounded usage bonuses, sorts by descending score then canonical order, and emits items.
+priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look: Look, usage: Usage) {
     let count = data.COUNT
     let total_score = Vec.filled<u32>(count, 0)
     let strong_count = Vec.filled<u16>(count, 0)
@@ -231,11 +269,17 @@ priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look:
         let id = raw_id.to_u64()
         if has_all_strong && strong_count[id] < num_terms { continue }
         if !has_all_strong && has_all_terms && (strong_count[id] + weak_count[id]) < num_terms { continue }
+        let bonus = if usage.has_any {
+            usage.global_bonus[id].to_u64() + usage.query_bonus[id].to_u64()
+        } else {
+            0
+        }
         let final_score =
             strong_count[id].to_u64() * 10_000
             + weak_count[id].to_u64() * 1_000
             + phrase_bonus[id].to_u64()
             + total_score[id].to_u64()
+            + bonus
         let sort_key = ((0xffff_ffffu64 - final_score) << 16) | id
         keys.push(sort_key)
     }

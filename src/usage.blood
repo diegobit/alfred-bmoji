@@ -1,0 +1,312 @@
+namespace emoji
+
+priv const USAGE_FILE: str = "usage.tsv"
+priv const MAX_USAGE_BYTES: u64 = 262_144
+priv const MAX_GLOBAL_ENTRIES: u64 = 512
+priv const MAX_QUERY_ENTRIES: u64 = 256
+priv const MAX_QUERY_LEN: u64 = 64
+
+/// Precomputed per-emoji usage bonuses loaded from `$alfred_workflow_data/usage.tsv`.
+pub struct Usage {
+    has_any: bool = false
+    global_bonus: Vec<u16> = []
+    query_bonus: Vec<u16> = []
+    empty_score: Vec<u32> = []
+}
+
+priv struct GlobalEntry {
+    slug: str
+    count: u64
+    last: u64
+}
+
+priv struct QueryEntry {
+    query: str
+    slug: str
+    count: u64
+    last: u64
+}
+
+priv struct UsageStore {
+    clock: u64 = 0
+    globals: Vec<GlobalEntry> = []
+    queries: Vec<QueryEntry> = []
+}
+
+/// Loads usage bonuses for `normalized_query` from `$alfred_workflow_data/usage.tsv`.
+/// Returns an empty `Usage` (no allocations) when the env var or file is absent.
+pub fn load_usage(normalized_query: str) -> Usage needs { std.sys.Env, std.sys.Fs } {
+    let dir = std.sys.Env.var("alfred_workflow_data") ?? ""
+    if dir.is_empty() { return Usage {} }
+    let path = std.path.join(dir, USAGE_FILE)
+    let .Ok(bytes) = try std.sys.Fs.read_regular_bounded(path, MAX_USAGE_BYTES) else { return Usage {} }
+    let .Ok(text) = try bytes.to_str() else { return Usage {} }
+    build_usage(text, normalized_query)
+}
+
+/// Parses `usage.tsv` contents and resolves slug entries into per-emoji bonus vectors.
+pub fn build_usage(content: str, normalized_query: str) -> Usage {
+    let store = parse_store(content)
+    if store.globals.is_empty() && store.queries.is_empty() { return Usage {} }
+
+    let slug_global = Map.new<str, u64>()
+    for entry in store.globals {
+        let freq = std.num.min(entry.count * 3, 24)
+        let age = if store.clock >= entry.last { store.clock - entry.last } else { 0 }
+        let recency: u64 = if age <= 5 { 12 } else if age <= 25 { 8 } else if age <= 100 { 4 } else { 0 }
+        let g_bonus = freq + recency
+        let e_score = std.num.min(entry.count, 1000) * 100 + (if age < 100 { 100 - age } else { 0 })
+        slug_global.insert(entry.slug.clone(), (e_score << 16) | g_bonus)
+    }
+
+    let slug_query = Map.new<str, u16>()
+    if !normalized_query.is_empty() {
+        for entry in store.queries {
+            if entry.query == normalized_query {
+                let q_bonus = std.num.min(entry.count * 40, 200).to_u16()
+                slug_query.insert(entry.slug.clone(), q_bonus)
+            }
+        }
+    }
+
+    let count = data.COUNT
+    let global_bonus = Vec.filled<u16>(count, 0)
+    let query_bonus = Vec.filled<u16>(count, 0)
+    let empty_score = Vec.filled<u32>(count, 0)
+    let any = false
+
+    for id in 0..count {
+        let slug_bytes = data.TEXTS[data.TEXT_STARTS[id * 5 + 2].to_u64()..data.TEXT_STARTS[id * 5 + 3].to_u64()]
+        let .Ok(slug) = try std.text.from_utf8_slice(slug_bytes) else { continue }
+        if slug_global.lookup(slug) is .Some(val) {
+            global_bonus[id] = (val & 0xffff).to_u16()
+            empty_score[id] = (val >> 16).to_u32()
+            any = true
+        }
+        if slug_query.lookup(slug) is .Some(qb) {
+            query_bonus[id] = qb
+            any = true
+        }
+    }
+
+    if !any { return Usage {} }
+    Usage { has_any: true, global_bonus: global_bonus, query_bonus: query_bonus, empty_score: empty_score }
+}
+
+/// Records one emoji selection into `$alfred_workflow_data/usage.tsv`.
+/// Silently ignores missing env vars, unrecognized arguments, or I/O errors.
+pub fn record_usage(picked: str, raw_query: str) needs { std.sys.Env, std.sys.Fs } {
+    let dir = std.sys.Env.var("alfred_workflow_data") ?? ""
+    if dir.is_empty() || picked.is_empty() { return }
+    let .Some(slug) = resolve_slug(picked) else { return }
+
+    let norm_query = join_terms(normalize_terms(raw_query))
+    let path = std.path.join(dir, USAGE_FILE)
+    let existing = try {
+        let bytes = std.sys.Fs.read_regular_bounded(path.clone(), MAX_USAGE_BYTES)?
+        bytes.to_str()?
+    } catch {
+        std.sys.IoError { .. } => "",
+        std.Malformed { .. } => "",
+    }
+
+    let store = parse_store(existing)
+    update_store(mut store, slug, norm_query)
+    let encoded = serialize_store(store)
+
+    let _ = try std.sys.Fs.make_dir_all(dir)
+    let _ = try std.sys.Fs.write_atomic(path, encoded)
+}
+
+/// Resolves a selected Alfred item `arg` (emoji symbol, toned emoji, `:slug:`, or `U+XXXX`)
+/// back to its canonical slug.
+pub fn resolve_slug(picked: str) -> Option<str> {
+    let trimmed = picked.trim()
+    if trimmed.is_empty() { return .None }
+
+    // :slug: (alt modifier)
+    if trimmed.len() >= 3 && trimmed.starts_with(":") && trimmed.ends_with(":") {
+        let target = trimmed[1..trimmed.len() - 1]
+        for id in 0..data.COUNT {
+            let slug = data_field(id, 2)
+            if slug == target { return .Some(slug) }
+        }
+        return .None
+    }
+
+    // U+XXXX (ctrl modifier)
+    if trimmed.len() >= 3 && trimmed.starts_with("U+") {
+        let target = trimmed[2..]
+        for id in 0..data.COUNT {
+            if data_field(id, 3) == target { return .Some(data_field(id, 2)) }
+        }
+        return .None
+    }
+
+    // Exact symbol match (fast path for default/no-tone emoji)
+    for id in 0..data.COUNT {
+        if data_field(id, 1) == trimmed { return .Some(data_field(id, 2)) }
+    }
+
+    // Strip skin-tone modifiers (U+1F3FB..U+1F3FF) and variation selector (U+FE0F)
+    let base = strip_tones(trimmed)
+    if base.is_empty() { return .None }
+    for id in 0..data.COUNT {
+        if strip_tones(data_field(id, 1)) == base { return .Some(data_field(id, 2)) }
+    }
+    .None
+}
+
+priv fn data_field(id: u64, offset: u64) -> str {
+    let at = id * 5 + offset
+    let slice = data.TEXTS[data.TEXT_STARTS[at].to_u64()..data.TEXT_STARTS[at + 1].to_u64()]
+    (try std.text.from_utf8_slice(slice)).ok() ?? ""
+}
+
+priv fn strip_tones(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for c in s.chars() {
+        if (c >= 0x1f3fb && c <= 0x1f3ff) || c == 0xfe0f { continue }
+        push_utf8(mut out, c)
+    }
+    out.to_str() ?? ""
+}
+
+priv fn parse_store(content: str) -> UsageStore {
+    let store = UsageStore {}
+    for line in content.lines() {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.is_empty() { continue }
+        let tag = parts[0]
+        if tag == "v1" && parts.len() >= 2 {
+            store.clock = (try std.num.parse_u64(parts[1])).ok() ?? store.clock
+        } else if tag == "e" && parts.len() >= 4 {
+            let slug = parts[1].clone()
+            let count = (try std.num.parse_u64(parts[2])).ok() ?? 0
+            let last = (try std.num.parse_u64(parts[3])).ok() ?? 0
+            if !slug.is_empty() && count > 0 {
+                store.globals.push(GlobalEntry { slug: slug, count: count, last: last })
+            }
+        } else if tag == "q" && parts.len() >= 5 {
+            let q = parts[1].clone()
+            let slug = parts[2].clone()
+            let count = (try std.num.parse_u64(parts[3])).ok() ?? 0
+            let last = (try std.num.parse_u64(parts[4])).ok() ?? 0
+            if !q.is_empty() && !slug.is_empty() && count > 0 {
+                store.queries.push(QueryEntry { query: q, slug: slug, count: count, last: last })
+            }
+        }
+    }
+    store
+}
+
+priv fn update_store(mut store: UsageStore, slug: str, query: str) {
+    store.clock = store.clock + 1
+    let now = store.clock
+
+    let found_global = false
+    for i in 0..store.globals.len() {
+        if store.globals[i].slug == slug {
+            let prev = store.globals[i].count
+            store.globals[i].count = if prev < 60_000 { prev + 1 } else { 60_000 }
+            store.globals[i].last = now
+            found_global = true
+            break
+        }
+    }
+    if !found_global {
+        if store.globals.len() >= MAX_GLOBAL_ENTRIES { evict_oldest_global(mut store.globals) }
+        store.globals.push(GlobalEntry { slug: slug.clone(), count: 1, last: now })
+    }
+
+    if !query.is_empty() && query.len() <= MAX_QUERY_LEN {
+        let found_query = false
+        for i in 0..store.queries.len() {
+            if store.queries[i].query == query && store.queries[i].slug == slug {
+                let prev = store.queries[i].count
+                store.queries[i].count = if prev < 60_000 { prev + 1 } else { 60_000 }
+                store.queries[i].last = now
+                found_query = true
+                break
+            }
+        }
+        if !found_query {
+            if store.queries.len() >= MAX_QUERY_ENTRIES { evict_oldest_query(mut store.queries) }
+            store.queries.push(QueryEntry { query: query.clone(), slug: slug.clone(), count: 1, last: now })
+        }
+    }
+}
+
+priv fn evict_oldest_global(mut list: Vec<GlobalEntry>) {
+    if list.is_empty() { return }
+    let victim: u64 = 0
+    for i in 1..list.len() {
+        if list[i].count < list[victim].count
+            || (list[i].count == list[victim].count && list[i].last < list[victim].last) {
+            victim = i
+        }
+    }
+    let last = list.len() - 1
+    if victim != last {
+        list[victim].slug = list[last].slug.clone()
+        list[victim].count = list[last].count
+        list[victim].last = list[last].last
+    }
+    let _ = try list.pop()
+}
+
+priv fn evict_oldest_query(mut list: Vec<QueryEntry>) {
+    if list.is_empty() { return }
+    let victim: u64 = 0
+    for i in 1..list.len() {
+        if list[i].last < list[victim].last { victim = i }
+    }
+    let last = list.len() - 1
+    if victim != last {
+        list[victim].query = list[last].query.clone()
+        list[victim].slug = list[last].slug.clone()
+        list[victim].count = list[last].count
+        list[victim].last = list[last].last
+    }
+    let _ = try list.pop()
+}
+
+priv fn serialize_store(store: UsageStore) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_str("v1\t")
+    out.push_u64(store.clock)
+    out.push_byte('\n')
+    for entry in store.globals {
+        out.push_str("e\t")
+        out.push_str(entry.slug)
+        out.push_byte('\t')
+        out.push_u64(entry.count)
+        out.push_byte('\t')
+        out.push_u64(entry.last)
+        out.push_byte('\n')
+    }
+    for entry in store.queries {
+        out.push_str("q\t")
+        out.push_str(entry.query)
+        out.push_byte('\t')
+        out.push_str(entry.slug)
+        out.push_byte('\t')
+        out.push_u64(entry.count)
+        out.push_byte('\t')
+        out.push_u64(entry.last)
+        out.push_byte('\n')
+    }
+    out
+}
+
+pub fn join_terms(terms: Vec<str>) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0
+    for term in terms {
+        if i > 0 { out.push_byte(' ') }
+        out.push_str(term)
+        i = i + 1
+    }
+    out.to_str() ?? ""
+}
