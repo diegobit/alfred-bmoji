@@ -1,119 +1,118 @@
-# alfred-bmoji
+# alfred-bmoji 🩸
 
-An [Alfred workflow][alfred] that makes it easy to search for emoji and copy
-them to the clipboard 🤘.
+An [Alfred workflow][alfred] to search for emoji by name or keyword and copy
+or paste them.
 
-This is a fork of [jsumners/alfred-emoji][original] that finds the same emoji
-but answers in about 5 ms instead of 100. The original loads its whole emoji
-list with JavaScript on every key press. Here a small program written in
-[Blood][blood] has the list built in.
+It is [jsumners/alfred-emoji][original] rewritten in [Blood][blood]: the same
+emoji, the same results in the same order, about 20 times faster. The name is
+**b**lood + e**moji**.
 
-![screenshot](images/screenshot.png)
+![Searching for "monkey" in Alfred](images/screenshot.png)
 
-> ## Note About Available Emoji
->
-> The workflow is built against the latest available macOS within the GitHub
-> continuous integration infrastructure. This means some emoji may be missing
-> until the GitHub infrastructure is updated. It also means that some emoji
-> may be present in the workflow that do not exist on your system if your
-> system is running an earlier version of macOS.
->
-> If this is not desired, follow the instructions below for generating the
-> workflow on your own system.
+## Speed
 
-## Installing the Workflow
+Alfred starts the search again as you type. The original then runs JavaScript
+that loads an 843 KB file each time. Here a 700 KB program has the emoji built
+in, with nothing to load or parse.
 
-[Download the provided Alfred workflow][releases].
+| Search | Original | alfred-bmoji |
+| --- | ---: | ---: |
+| nothing typed yet (every emoji) | 100 ms | 4.9 ms |
+| `a` | 100 ms | 5.1 ms |
+| `heart` | 92 ms | 4.4 ms |
+| no results | 93 ms | 4.3 ms |
 
-Notice: The program in this workflow needs a Mac with Apple silicon and macOS
-15 or later. On other Macs, use the [original][original].
+These are medians of 100 runs on an M4 Max, including the shell that starts the
+search but not the time Alfred takes to draw the list.
 
-## Usage
+## Install
 
+You need a Mac with Apple silicon, macOS 15 or later, and Alfred with the
+Powerpack. On an Intel Mac, use the [original][original].
+
+There is no [release][releases] yet, so for now [build the workflow](#build)
+yourself. It can be installed next to the original, but both use the keyword
+`emoji`: change one of them in Alfred.
+
+## Use
+
+Type `emoji` and a name or keyword, such as `emoji monkey`. Then press:
+
+| Keys | What happens | Example |
+| --- | --- | --- |
+| <kbd>↵</kbd> | Copies the emoji | 👍🏽 |
+| <kbd>⌘</kbd> <kbd>↵</kbd> | Pastes the emoji into the app in front | 👍🏽 |
+| <kbd>⇧</kbd> <kbd>↵</kbd> | Copies the emoji without a skin tone | 👍 |
+| <kbd>⌥</kbd> <kbd>↵</kbd> | Copies its code | `:thumbs_up:` |
+| <kbd>⌃</kbd> <kbd>↵</kbd> | Copies its code point | `U+1F44D` |
+
+You can also give the workflow a hotkey or a snippet trigger in Alfred. When
+you start it from a snippet, <kbd>↵</kbd> pastes the emoji.
+
+### Skin tone
+
+Choose **Skin Tone** in the workflow's configuration in Alfred. It sets the
+`skin_tone` variable:
+
+| Value | Result |
+| --- | --- |
+| empty | 👍 |
+| `0` | 👍🏻 |
+| `1` | 👍🏼 |
+| `2` | 👍🏽 |
+| `3` | 👍🏾 |
+| `4` | 👍🏿 |
+| `random` | 👍, 👍🏼, 👍🏽, 👍🏾 or 👍🏿 |
+
+`random` never gives 👍🏻. That is how the original works, and this version keeps
+the same results.
+
+### Updates
+
+After you choose an emoji, at most once a day, the workflow looks for a new
+[release][releases] of this repository, then downloads it and opens it in
+Alfred. If there is no release or no network, it does nothing. To turn updates
+off, remove the "Auto Update" object from the workflow in Alfred.
+
+## Build
+
+You need Node.js 20 or later and [Blood][blood] 0.0.23. The finished workflow
+needs neither.
+
+```sh
+git clone --branch blood https://github.com/diegobit/alfred-bmoji
+cd alfred-bmoji
+npm install
+npm run load
 ```
-emoji [query]
-```
 
-Press <kbd>return</kbd> (↵): **Copy the symbol** of the selected emoji (e.g. 🤣) to
-your clipboard.
+`npm run load` builds `alfred-bmoji.alfredworkflow` and opens it in Alfred. To
+build it without opening it, use `npm run build`.
 
-Press <kbd>alt</kbd>+<kbd>return</kbd> (⌥↵): **Copy the code** of the selected emoji)
-(e.g. `:rofl:`) to your clipboard.
+The icons come from the emoji font of the Mac that builds the workflow. With an
+older macOS than that one, some emoji in the list may not show in your apps.
 
-Press <kbd>ctrl</kbd>+<kbd>return</kbd> (⌃↵): **Copy the codepoint** **of** the selected emoji)
-(e.g. `U+1F923`) to your clipboard.
+## Test
 
-Press <kbd>shift</kbd>+<kbd>return</kbd> (⇧↵): **Copy the default symbol** of the selected emoji)
-(e.g. 🤣) to your clipboard without skin tone modifier.
+The original JavaScript is in `test/original`, and the tests check that both
+versions write the same results, byte for byte. They need Node.js 22.12 or
+later.
 
-Press <kbd>cmd</kbd>+<kbd>return</kbd> (⌘↵): **Paste the symbol** of the selected
-emoji (e.g. 🤣) directly to your frontmost application.
+| Command | What it does |
+| --- | --- |
+| `npm test` | Compares about 50,000 searches, in half a minute |
+| `npm run test-all` | Compares about 220,000, with every piece of every keyword, in two minutes |
+| `test/bench.py ORIGINAL_WORKFLOW_FOLDER output` | Compares the speed, after `npm run build` |
 
-### Set skin tone
+To compare with the `emoji.js` of an installed workflow, set
+`ORIGINAL=/path/to/emoji.js`. It must have the same emoji data.
 
-To change the emoji skin tone for supported emoji set the `skin_tone` environment variable in Alfred:
+## Credits
 
-![screenshot skin tone settings](images/screenshot-skin-tone-setting.png)
-
-Options:
-- No value => 👍
-- `0` => 👍🏻
-- `1` => 👍🏼
-- `2` => 👍🏽
-- `3` => 👍🏾
-- `4` => 👍🏿
-- `random` => 👍🏻 | 👍🏼 | 👍🏽 | 👍🏾 | 👍🏿
-
-After setting skin tone you can still quickly copy the default emoji with the <kbd>shift</kbd> modifier.
-
-## Automatic Updates
-
-This workflow will automatically check for updates at most once per day. If a
-new release is found, it automatically downloads and installs the latest
-version of the workflow. All downloads come directly from official [GitHub
-releases][releases].
-
-## Optional Hotkey and Snippet Triggers
-
-Trigger the workflow with either a custom hotkey or a custom snippet.
-
-## Building the Workflow
-
-1. Clone this repository
-2. `npm install`
-3. `npm run build`
-
-Note: Node.js >= 20 and [Blood][blood] 0.0.23 are required. They are only for
-building: the workflow itself doesn't need them.
-
-## Testing
-
-Note: Node.js >= 22.12 is required.
-
-* `npm test` compares the program with the original JavaScript, which is in
-  `test/original`. It takes less than a minute.
-* `npm run test-all` also searches every piece of every keyword: about 200,000
-  more queries, in two minutes.
-* `ORIGINAL=/path/to/emoji.js npm test` compares with the `emoji.js` of an
-  installed workflow instead. It must have the same emoji data.
-* `test/bench.py ORIGINAL_WORKFLOW_FOLDER output` compares the speed, after
-  `npm run build`.
-
-## Loading the Workflow into Alfred
-
-1. `npm run load`
-
-## Inspiration
-
-This is based on the original work by [Carlos Galdino][carlos]. His project
-seems to be unmaintained (some emoji don't copy and some newer are missing).
-Whereas his project is based on the Ruby language, James Sumners' is based on
-JavaScript, and this fork on Blood.
-
-## Other
-
-* [Associated Alfred Forum Post][alfredforum]
-* [Emoji Keyword Library][emojilib]
+[James Sumners][original] wrote the workflow that this one is a fork of, inspired
+by [Carlos Galdino's][carlos] in Ruby. The keywords come from
+[emojilib][emojilib]. The original also has a [thread on the Alfred
+forum][alfredforum].
 
 ## License
 
