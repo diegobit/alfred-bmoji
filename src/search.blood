@@ -37,7 +37,7 @@ pub fn search(query: str, look: Look, mut out: std.bytes.Bytes) {
     if query.is_empty() {
         for id in 0..data.LISTED { push_item(mut out, first, id, look) }
     } else {
-        let seen = Vec.filled<bool>(data.HAS_TONES.len(), false)
+        let seen = Vec.filled<bool>(data.COUNT, false)
         for term in split_terms(query) {
             push_matches(mut out, first, term, look, mut seen)
         }
@@ -94,11 +94,12 @@ priv fn text(texts: [u8], at: u64) -> [u8] {
 }
 
 priv fn push_item(mut out: std.bytes.Bytes, first: u64, id: u64, look: Look) {
-    let name = text(data.TEXTS, id * 4)
-    let symbol = text(data.TEXTS, id * 4 + 1)
-    let slug = text(data.TEXTS, id * 4 + 2)
-    let code = text(data.TEXTS, id * 4 + 3)
-    let tone = if data.HAS_TONES[id] == 1 { look.tone } else { Option<u64>.None }
+    let name = text(data.TEXTS, id * 5)
+    let symbol = text(data.TEXTS, id * 5 + 1)
+    let slug = text(data.TEXTS, id * 5 + 2)
+    let code = text(data.TEXTS, id * 5 + 3)
+    let toned = text(data.TEXTS, id * 5 + 4)
+    let tone = if toned.len() > 0 { look.tone } else { Option<u64>.None }
     let verb = if look.paste { "Paste" } else { "Copy" }
     let place = if look.paste { "as snippet" } else { "to clipboard" }
 
@@ -110,13 +111,13 @@ priv fn push_item(mut out: std.bytes.Bytes, first: u64, id: u64, look: Look) {
     out.push_str("\",\"subtitle\":\"")
     out.push_str(verb)
     out.push_str(" \\\"")
-    push_toned(mut out, symbol, tone)
+    push_symbol(mut out, symbol, toned, tone)
     out.push_str("\\\" (")
     out.push_bytes(name)
     out.push_str(") ")
     out.push_str(place)
     out.push_str("\",\"arg\":\"")
-    push_toned(mut out, symbol, tone)
+    push_symbol(mut out, symbol, toned, tone)
     out.push_str("\",\"autocomplete\":\"")
     out.push_bytes(name)
     out.push_str("\",\"icon\":{\"path\":\"./icons/")
@@ -157,24 +158,14 @@ priv fn push_mod(
     out.push_str(".png\"}")
 }
 
-/// Appends `symbol` with a skin tone: before every zero width joiner, or at the end without any.
-priv fn push_toned(mut out: std.bytes.Bytes, symbol: [u8], tone: Option<u64>) {
+/// Appends `symbol`, or `toned` with the skin tone in place of its bytes 1.
+priv fn push_symbol(mut out: std.bytes.Bytes, symbol: [u8], toned: [u8], tone: Option<u64>) {
     let .Some(t) = tone else { out.push_bytes(symbol); return }
-    let modifier = data.MODIFIERS[t * 4..t * 4 + 4]
-    let joiner = b"\xe2\x80\x8d"
     let from: u64 = 0
-    let at = std.bytes.find(symbol, 0, symbol.len(), joiner)
-    if at == symbol.len() {
-        out.push_bytes(symbol)
-        out.push_bytes(modifier)
-        return
+    while from < toned.len() {
+        let at = std.bytes.find_byte(toned, from, toned.len(), 1)
+        out.push_bytes(toned[from..at])
+        if at < toned.len() { out.push_bytes(data.MODIFIERS[t * 4..t * 4 + 4]) }
+        from = at + 1
     }
-    while at < symbol.len() {
-        out.push_bytes(symbol[from..at])
-        out.push_bytes(modifier)
-        out.push_bytes(joiner)
-        from = at + joiner.len()
-        at = std.bytes.find(symbol, from, symbol.len(), joiner)
-    }
-    out.push_bytes(symbol[from..symbol.len()])
 }

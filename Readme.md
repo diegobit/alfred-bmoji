@@ -86,12 +86,16 @@ the icons from the emoji font of your Mac, then puts the emoji and keywords into
 the program. To get new emoji, update the two packages and build again on a
 macOS that has them.
 
-Known gaps, the same as in the original:
+Two things are better than in the original:
 
-* With a skin tone set, 22 emoji come out as several symbols side by side. They
-  are couples, kisses, people holding hands and people facing right.
-* ♀️, ♂️ and ⚕️ have no icon in the list, but you can find and copy them.
-* A couple always gets one skin tone for both people.
+* **Skin tones:** 22 emoji, such as couples and people facing right, no longer
+  fall apart into several symbols when you set a skin tone. Another 17, such as
+  ☝️, now use the official sequence.
+* **Icons:** ♀️, ♂️, ⚕️ and people facing right have an icon, and couples show
+  both people.
+
+A couple always gets the same skin tone for both people. The 380 mixed
+combinations are left out on purpose: they would crowd the list.
 
 ## Build
 
@@ -99,7 +103,7 @@ You need Node.js 20 or later and [Blood][blood] 0.0.23. The finished workflow
 needs neither.
 
 ```sh
-git clone --branch blood https://github.com/diegobit/alfred-bmoji
+git clone https://github.com/diegobit/alfred-bmoji
 cd alfred-bmoji
 npm install
 npm run load
@@ -114,8 +118,8 @@ in the list may not show in your apps.
 ## Test
 
 The original JavaScript is in `test/original`, and the tests check that both
-versions write the same results, byte for byte. They need Node.js 22.12 or
-later.
+versions write the same results, byte for byte, apart from the corrected skin
+tones. They need Node.js 22.12 or later.
 
 | Command | What it does |
 | --- | --- |

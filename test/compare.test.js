@@ -1,7 +1,8 @@
 'use strict'
 
-// Compares the program with the original JavaScript, byte for byte. ALL_QUERIES=1 also searches
-// every piece of every keyword and name.
+// Compares the program with the original JavaScript, byte for byte, except for the skin tones that
+// the original gets wrong (lib/corrections.js). ALL_QUERIES=1 also searches every piece of every
+// keyword and name.
 
 const test = require('node:test')
 const assert = require('node:assert')
@@ -11,6 +12,7 @@ const { execFile } = require('node:child_process')
 const { Worker } = require('node:worker_threads')
 const { promisify } = require('node:util')
 const pack = require('./original/emoji.pack.json')
+const { correct } = require('./lib/corrections')
 const { program, original, maxBuffer, environment, searchText } = require('./lib/workflow')
 
 const threads = Math.max(2, Math.floor(os.availableParallelism() * 0.75))
@@ -118,8 +120,8 @@ const run = promisify(execFile)
 // Runs a script like Alfred: a new process, with the query as $1.
 const script = async (code, query, look, folder) =>
   (await run('/bin/bash', ['-c', code, 'bash', query], { env: environment(look), cwd: folder, encoding: 'buffer', maxBuffer })).stdout
-const originalScript = (query, look) =>
-  script('osascript -l JavaScript emoji.js "$1" 2>&1', query, look, path.dirname(original))
+const originalScript = async (query, look) =>
+  correct(await script('osascript -l JavaScript emoji.js "$1" 2>&1', query, look, path.dirname(original)))
 const programScript = (query, look) =>
   script('exec ./alfred-bmoji search "$1"', query, look, path.dirname(program))
 

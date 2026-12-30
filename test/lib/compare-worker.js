@@ -7,6 +7,7 @@ const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { parentPort } = require('node:worker_threads')
+const { correct } = require('./corrections')
 const { original, maxBuffer, environment, searchText } = require('./workflow')
 
 const originalTexts = (queries, look) => {
@@ -30,7 +31,7 @@ parentPort.on('message', ({ queries, look }) => {
   for (const query of queries) {
     const end = expected.indexOf(10, at) + 1
     if (end === 0) throw Error('the original wrote too few results')
-    if (!searchText(query, look).equals(expected.subarray(at, end))) different.push({ query, look })
+    if (!searchText(query, look).equals(correct(expected.subarray(at, end)))) different.push({ query, look })
     at = end
   }
   if (at !== expected.length) throw Error('the original wrote too many results')

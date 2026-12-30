@@ -22,16 +22,15 @@ const pack = {
 }
 
 test('leaves out emoji without details', (t) => {
-  t.plan(3)
+  t.plan(2)
   const data = bloodData(pack)
   t.assert.match(data, /LISTED: u64 = 1\n/)
-  t.assert.match(data, /HAS_TONES: \[u8; 2\] = b"\\x00\\x01"/)
   t.assert.match(data, /FOUND: \[u16; 2\] = \[0, 1\]/)
 })
 
 test('escapes texts for JSON and then for Blood', (t) => {
   t.plan(1)
-  t.assert.ok(bloodData(pack).includes(String.raw`say \x5c\x22what\x5c\x22\xf0\x9f\xa4\xb7what1F937"`))
+  t.assert.ok(bloodData(pack).includes(String.raw`say \x5c\x22what\x5c\x22\xf0\x9f\xa4\xb7what1F937\xf0\x9f\xa4\xb7\x01"`))
 })
 
 test('refuses a keyword with a newline', (t) => {
