@@ -1,0 +1,6 @@
+Package {
+    name: "emoji"
+    entry: "emoji.main"
+    src: "src"
+    caps: [.Env, .Fs, .Clock, .Process, .Random, .Stdio]
+}

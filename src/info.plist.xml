@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>bundleid</key>
-  <string>com.github.jsumners.alfred-emoji</string>
+  <string>com.github.diegobit.alfred-bmoji</string>
   <key>category</key>
   <string>Tools</string>
   <key>connections</key>
@@ -121,13 +121,13 @@
     </array>
   </dict>
   <key>createdby</key>
-  <string>James Sumners</string>
+  <string>Diego Giorgini, based on alfred-emoji by James Sumners</string>
   <key>description</key>
   <string>Copy emoji to the clipboard</string>
   <key>disabled</key>
   <false/>
   <key>name</key>
-  <string>Emoji search</string>
+  <string>Bmoji</string>
   <key>objects</key>
   <array>
     <dict>
@@ -203,9 +203,7 @@
         <key>escaping</key>
         <integer>102</integer>
         <key>script</key>
-        <string>
-          {{update_script}}
-        </string>
+        <string>exec ./alfred-bmoji update</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>
@@ -246,7 +244,7 @@
         <key>runningsubtext</key>
         <string>Loading results...</string>
         <key>script</key>
-        <string>osascript -l JavaScript emoji.js "$1" 2&gt;&amp;1</string>
+        <string>exec ./alfred-bmoji search "$1"</string>
         <key>scriptargtype</key>
         <integer>1</integer>
         <key>scriptfile</key>
@@ -328,7 +326,7 @@
     <key>05450F7C-3D4F-45BF-ACA3-9422EF54EFDD</key>
     <dict>
       <key>note</key>
-      <string>Please submit issues and feature requests at https://github.com/jsumners/alfred-emoji/issues</string>
+      <string>Please submit issues and feature requests at https://github.com/diegobit/alfred-bmoji/issues</string>
       <key>xpos</key>
       <integer>270</integer>
       <key>ypos</key>
@@ -440,6 +438,6 @@
   <key>version</key>
   <string>{{version}}</string>
   <key>webaddress</key>
-  <string>https://github.com/jsumners/alfred-emoji</string>
+  <string>https://github.com/diegobit/alfred-bmoji</string>
 </dict>
 </plist>

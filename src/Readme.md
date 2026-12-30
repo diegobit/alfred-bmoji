@@ -1,4 +1,7 @@
-# Emoji Workflow
+# Bmoji
+
+A rewrite in Blood of alfred-emoji by James Sumners:
+https://github.com/jsumners/alfred-emoji
 
 Type an emoji name, or alias, to find it and copy it.
 
@@ -19,4 +22,4 @@ This workflow will automatically check for updates at most once per day. If a ne
 ## Support
 
 For assistance with issues, or to submit a feature request, please visit:
-https://github.com/jsumners/alfred-emoji/issues
+https://github.com/diegobit/alfred-bmoji/issues

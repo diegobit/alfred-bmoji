@@ -2,27 +2,28 @@
 set -e
 
 # this script's parent directory
-cd $(dirname $0)
+cd "$(dirname "$0")"
 parentDir=$(pwd)
 
-[ ! -d output ] && mkdir output
+rm -rf output
+mkdir output
 cd output
 
-cp ${parentDir}/src/info.plist.xml ./info.plist
+cp "${parentDir}/src/info.plist.xml" ./info.plist
 
 echo "Generating icons ..."
 [ ! -d icons ] && mkdir icons
 cd icons
-node ${parentDir}/lib/genicons.js
+node "${parentDir}/lib/genicons.js"
 cd ..
 cp icons/beer_mug.png ./icon.png
 
 echo "Creating emoji pack ..."
-cd ${parentDir}
+cd "${parentDir}"
 node ./lib/genpack.js
 
-echo "Generating jxa compatible source ..."
-npm run webpack
+echo "Building the program ..."
+npm run program
 
 echo "Updating version ..."
 cd output
@@ -33,10 +34,6 @@ echo "Injecting readme ..."
 readme="${parentDir}/src/Readme.md"
 sed -i '' -e "/{{readme}}/{r ${readme}" -e 'd' -e '}' info.plist
 
-echo "Injecting auto-update script ..."
-update="$(mktemp)"
-cat ${parentDir}/src/update.sh | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' > ${update}
-sed -i '' -e "/{{update_script}}/{r ${update}" -e 'd' -e '}' info.plist
-
 echo "Bundling workflow ..."
-zip -Z deflate -rq9 ${parentDir}/alfred-emoji.alfredworkflow * -x etc
+rm -f "${parentDir}/alfred-bmoji.alfredworkflow"
+zip -Z deflate -rq9 "${parentDir}/alfred-bmoji.alfredworkflow" * -x etc
