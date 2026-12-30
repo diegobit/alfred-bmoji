@@ -1,11 +1,11 @@
 # alfred-bmoji 🩸
 
-An [Alfred workflow][alfred] to search for emoji by name or keyword and copy
-or paste them.
+**A rewrite in [Blood][blood] of [alfred-emoji][original] by [James
+Sumners][jsumners].** It finds the same emoji in the same order, about 20 times
+faster.
 
-It is [jsumners/alfred-emoji][original] rewritten in [Blood][blood]: the same
-emoji, the same results in the same order, about 20 times faster. The name is
-**b**lood + e**moji**.
+It is an [Alfred workflow][alfred] to search for emoji by name or keyword and
+copy or paste them. The name is **b**lood + e**moji**.
 
 ![Searching for "monkey" in Alfred](images/screenshot.png)
 
@@ -109,8 +109,8 @@ To compare with the `emoji.js` of an installed workflow, set
 
 ## Credits
 
-[James Sumners][original] wrote the workflow that this one is a fork of, inspired
-by [Carlos Galdino's][carlos] in Ruby. The keywords come from
+[James Sumners][jsumners] wrote [alfred-emoji][original], which this repository is a
+fork of. Its inspiration was [Carlos Galdino's workflow][carlos] in Ruby. The keywords come from
 [emojilib][emojilib]. The original also has a [thread on the Alfred
 forum][alfredforum].
 
@@ -122,6 +122,7 @@ forum][alfredforum].
 [carlos]: https://github.com/carlosgaldino/alfred-emoji-workflow/
 [blood]: https://github.com/anomalyco/blood
 [original]: https://github.com/jsumners/alfred-emoji
+[jsumners]: https://github.com/jsumners
 [releases]: https://github.com/diegobit/alfred-bmoji/releases
 [alfredforum]: https://www.alfredforum.com/topic/11126-alfred-emoji-search-emojis-by-name-or-keyword/
 [emojilib]: https://github.com/muan/emojilib
