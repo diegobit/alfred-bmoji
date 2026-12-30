@@ -29,62 +29,310 @@ pub fn random_tone(draw: u64) -> Option<u64> {
 }
 
 /// Appends the results for `query` to `out` as Alfred's JSON: every emoji for an empty query,
-/// otherwise the emoji of the keywords that contain a term. They follow the order of the terms,
-/// then of the keywords, without repeats.
+/// otherwise matching emoji ranked by relevance across English and Italian names and keywords.
 pub fn search(query: str, look: Look, mut out: std.bytes.Bytes) {
     out.push_str("{\"items\":[")
     let first = out.len()
-    if query.is_empty() {
+    let terms = normalize_terms(query)
+    if terms.is_empty() {
         for id in 0..data.LISTED { push_item(mut out, first, id, look) }
     } else {
-        let seen = Vec.filled<bool>(data.COUNT, false)
-        for term in split_terms(query) {
-            push_matches(mut out, first, term, look, mut seen)
-        }
+        push_ranked(mut out, first, terms, look)
     }
     out.push_str("]}")
 }
 
-/// Splits like JavaScript's `query.replace(/[:]/g, '').split(/\s+/)`: a space at the start or at
-/// the end leaves an empty term, which every keyword contains.
-pub fn split_terms(query: str) -> Vec<str> {
+/// Normalizes a query into unique, lowercase, accent-folded terms (up to 64).
+/// Ignores `:`, combines multi-character folds (`ß` -> `ss`), and drops empty terms.
+pub fn normalize_terms(query: str) -> Vec<str> {
     let terms: Vec<str> = []
-    let term = ""
-    let in_space = false
+    let buf = std.bytes.Bytes.new()
     for char in query.chars() {
-        if char == ':' { continue }
-        let space = is_js_space(char)
-        if space && !in_space { terms.push(std.mem.take(mut term)) }
-        if !space { term.push_char(char) }
-        in_space = space
+        if char == ':' || (char >= 0x0300 && char <= 0x036f) { continue }
+        if is_separator(char) {
+            flush_term(mut buf, mut terms)
+            if terms.len() >= 64 { break }
+            continue
+        }
+        push_folded(mut buf, char)
     }
-    terms.push(term)
+    if terms.len() < 64 { flush_term(mut buf, mut terms) }
     terms
 }
 
-/// What `\s` matches in JavaScript.
-priv fn is_js_space(char: u32) -> bool {
+priv fn flush_term(mut buf: std.bytes.Bytes, mut terms: Vec<str>) {
+    if buf.is_empty() { return }
+    let term = buf.to_str() ?? ""
+    buf.clear()
+    if term.is_empty() { return }
+    for existing in terms {
+        if existing == term { return }
+    }
+    terms.push(term)
+}
+
+/// Separators split query terms: JS whitespace plus prose punctuation.
+priv fn is_separator(char: u32) -> bool {
     match char {
-        0x20 | 0xa0 | 0x1680 | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff => true,
+        0x20 | 0x2c | 0x3b | 0x28 | 0x29 | 0x5b | 0x5d | 0x7b | 0x7d | 0x22
+        | 0x201c | 0x201d
+        | 0xa0 | 0x1680 | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff => true,
         _ => (char >= 0x09 && char <= 0x0d) || (char >= 0x2000 && char <= 0x200a),
     }
 }
 
-priv fn push_matches(mut out: std.bytes.Bytes, first: u64, term: str, look: Look, mut seen: Vec<bool>) {
-    let end = data.KEYWORDS.len()
-    let keyword: u64 = 0
-    let at = std.bytes.find(data.KEYWORDS, 0, end, term)
-    while at < end {
-        while data.KEYWORD_STARTS[keyword + 1].to_u64() <= at { keyword = keyword + 1 }
-        for i in data.FOUND_STARTS[keyword].to_u64()..data.FOUND_STARTS[keyword + 1].to_u64() {
-            let id = data.FOUND[i].to_u64()
+/// Folds a single Unicode scalar value to lowercase ASCII/UTF-8, matching `lib/normalize.js`.
+priv fn push_folded(mut out: std.bytes.Bytes, char: u32) {
+    if char >= 0x41 && char <= 0x5a {
+        out.push_byte((char + 32).to_u8())
+        return
+    }
+    if char < 0x80 {
+        out.push_byte(char.to_u8())
+        return
+    }
+    match char {
+        0xc0 | 0xc1 | 0xc2 | 0xc3 | 0xc4 | 0xc5
+        | 0xe0 | 0xe1 | 0xe2 | 0xe3 | 0xe4 | 0xe5
+        | 0x100 | 0x101 | 0x102 | 0x103 | 0x104 | 0x105 => out.push_byte('a'),
+
+        0xc7 | 0xe7 | 0x106 | 0x107 | 0x108 | 0x109 | 0x10a | 0x10b | 0x10c | 0x10d => out.push_byte('c'),
+
+        0x10e | 0x10f | 0x110 | 0x111 => out.push_byte('d'),
+
+        0xc8 | 0xc9 | 0xca | 0xcb
+        | 0xe8 | 0xe9 | 0xea | 0xeb
+        | 0x112 | 0x113 | 0x114 | 0x115 | 0x116 | 0x117 | 0x118 | 0x119 | 0x11a | 0x11b => out.push_byte('e'),
+
+        0x11c | 0x11d | 0x11e | 0x11f | 0x120 | 0x121 | 0x122 | 0x123 => out.push_byte('g'),
+        0x124 | 0x125 | 0x126 | 0x127 => out.push_byte('h'),
+
+        0xcc | 0xcd | 0xce | 0xcf
+        | 0xec | 0xed | 0xee | 0xef
+        | 0x128 | 0x129 | 0x12a | 0x12b | 0x12c | 0x12d | 0x12e | 0x12f | 0x130 | 0x131
+        | 0x1cf | 0x1d0 => out.push_byte('i'),
+
+        0x134 | 0x135 => out.push_byte('j'),
+        0x136 | 0x137 => out.push_byte('k'),
+        0x139 | 0x13a | 0x13b | 0x13c | 0x13d | 0x13e | 0x13f | 0x140 | 0x141 | 0x142 => out.push_byte('l'),
+
+        0xd1 | 0xf1 | 0x143 | 0x144 | 0x145 | 0x146 | 0x147 | 0x148 => out.push_byte('n'),
+
+        0xd2 | 0xd3 | 0xd4 | 0xd5 | 0xd6 | 0xd8
+        | 0xf2 | 0xf3 | 0xf4 | 0xf5 | 0xf6 | 0xf8
+        | 0x14c | 0x14d | 0x14e | 0x14f | 0x150 | 0x151 => out.push_byte('o'),
+
+        0x154 | 0x155 | 0x156 | 0x157 | 0x158 | 0x159 => out.push_byte('r'),
+        0x15a | 0x15b | 0x15c | 0x15d | 0x15e | 0x15f | 0x160 | 0x161 => out.push_byte('s'),
+        0x162 | 0x163 | 0x164 | 0x165 | 0x166 | 0x167 => out.push_byte('t'),
+
+        0xd9 | 0xda | 0xdb | 0xdc
+        | 0xf9 | 0xfa | 0xfb | 0xfc
+        | 0x168 | 0x169 | 0x16a | 0x16b | 0x16c | 0x16d | 0x16e | 0x16f | 0x170 | 0x171 | 0x172 | 0x173 => out.push_byte('u'),
+
+        0x174 | 0x175 => out.push_byte('w'),
+        0xdd | 0xfd | 0xff | 0x176 | 0x177 | 0x178 => out.push_byte('y'),
+        0x179 | 0x17a | 0x17b | 0x17c | 0x17d | 0x17e => out.push_byte('z'),
+
+        0xdf | 0x1e9e => out.push_str("ss"),
+        0xc6 | 0xe6 => out.push_str("ae"),
+        0x152 | 0x153 => out.push_str("oe"),
+        0x2018 | 0x2019 | 0x201b => out.push_byte('\''),
+        0x2013 | 0x2014 => out.push_byte('-'),
+
+        _ => push_utf8(mut out, char),
+    }
+}
+
+priv fn push_utf8(mut out: std.bytes.Bytes, char: u32) {
+    if char < 0x80 {
+        out.push_byte(char.to_u8())
+    } else if char < 0x800 {
+        out.push_byte((0xc0 | (char >> 6)).to_u8())
+        out.push_byte((0x80 | (char & 0x3f)).to_u8())
+    } else if char < 0x10000 {
+        out.push_byte((0xe0 | (char >> 12)).to_u8())
+        out.push_byte((0x80 | ((char >> 6) & 0x3f)).to_u8())
+        out.push_byte((0x80 | (char & 0x3f)).to_u8())
+    } else {
+        out.push_byte((0xf0 | (char >> 18)).to_u8())
+        out.push_byte((0x80 | ((char >> 12) & 0x3f)).to_u8())
+        out.push_byte((0x80 | ((char >> 6) & 0x3f)).to_u8())
+        out.push_byte((0x80 | (char & 0x3f)).to_u8())
+    }
+}
+
+/// Scores every matching emoji across all query terms (and phrase bonus for multi-word queries),
+/// sorts by descending score then canonical order, and emits Alfred items.
+priv fn push_ranked(mut out: std.bytes.Bytes, first: u64, terms: Vec<str>, look: Look) {
+    let count = data.COUNT
+    let total_score = Vec.filled<u32>(count, 0)
+    let strong_count = Vec.filled<u16>(count, 0)
+    let weak_count = Vec.filled<u16>(count, 0)
+    let phrase_bonus = Vec.filled<u16>(count, 0)
+    let seen = Vec.filled<bool>(count, false)
+    let matched: Vec<u16> = []
+
+    // Per-term scratchpad using stamp to avoid re-zeroing on every term.
+    let term_stamp = Vec.filled<u16>(count, 0)
+    let term_best = Vec.filled<u16>(count, 0)
+    let term_strong = Vec.filled<bool>(count, false)
+    let touched: Vec<u16> = []
+
+    if terms.len() >= 2 {
+        let phrase = build_phrase(terms)
+        score_phrase(phrase, mut phrase_bonus, mut seen, mut matched)
+    }
+
+    let stamp: u16 = 0
+    for term in terms {
+        stamp = stamp + 1
+        scan_term(term, stamp, mut term_stamp, mut term_best, mut term_strong, mut touched)
+        for raw_id in touched {
+            let id = raw_id.to_u64()
             if !seen[id] {
                 seen[id] = true
-                push_item(mut out, first, id, look)
+                matched.push(raw_id)
+            }
+            total_score[id] = total_score[id] + term_best[id].to_u32()
+            if term_strong[id] {
+                strong_count[id] = strong_count[id] + 1
+            } else {
+                weak_count[id] = weak_count[id] + 1
             }
         }
-        // One match is enough: go on from the next keyword.
-        at = std.bytes.find(data.KEYWORDS, data.KEYWORD_STARTS[keyword + 1].to_u64(), end, term)
+        touched.clear()
+    }
+
+    if matched.is_empty() { return }
+
+    // Pack descending final_score in high 48 bits and ascending id in low 16 bits.
+    let keys = Vec.with_capacity<u64>(matched.len())
+    for raw_id in matched {
+        let id = raw_id.to_u64()
+        let final_score =
+            strong_count[id].to_u64() * 10_000
+            + weak_count[id].to_u64() * 1_000
+            + phrase_bonus[id].to_u64()
+            + total_score[id].to_u64()
+        let sort_key = ((0xffff_ffffu64 - final_score) << 16) | id
+        keys.push(sort_key)
+    }
+    keys.sort()
+
+    for key in keys {
+        push_item(mut out, first, key & 0xffff, look)
+    }
+}
+
+priv fn build_phrase(terms: Vec<str>) -> str {
+    let buf = std.bytes.Bytes.new()
+    let i: u64 = 0
+    for term in terms {
+        if i > 0 { buf.push_byte(' ') }
+        let len = term.len()
+        let j: u64 = 0
+        while j < len {
+            let b = term.byte(j)
+            if b == '_' {
+                buf.push_byte(' ')
+            } else if b == '-' {
+                let is_neg_digit = j + 1 < len && term.byte(j + 1) >= '0' && term.byte(j + 1) <= '9'
+                buf.push_byte(if is_neg_digit { '-' } else { ' ' })
+            } else {
+                buf.push_byte(b)
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    buf.to_str() ?? ""
+}
+
+priv fn score_phrase(
+    phrase: str,
+    mut phrase_bonus: Vec<u16>,
+    mut seen: Vec<bool>,
+    mut matched: Vec<u16>,
+) {
+    let end = data.PHRASES.len()
+    if end == 0 || phrase.is_empty() { return }
+    let idx: u64 = 0
+    let at = std.bytes.find(data.PHRASES, 0, end, phrase)
+    while at < end {
+        while data.PHRASE_STARTS[idx + 1].to_u64() <= at { idx = idx + 1 }
+        let p_start = data.PHRASE_STARTS[idx].to_u64()
+        let p_next = data.PHRASE_STARTS[idx + 1].to_u64()
+        let p_len = p_next - p_start - 1
+        if at == p_start {
+            let exact = phrase.len() == p_len
+            for h in data.PHRASE_HIT_STARTS[idx].to_u64()..data.PHRASE_HIT_STARTS[idx + 1].to_u64() {
+                let raw = data.PHRASE_HITS[h].to_u64()
+                let id = raw & 0x0fff
+                let is_name = (raw >> 12) != 0
+                let bonus: u16 = if exact {
+                    if is_name { 5000 } else { 3000 }
+                } else {
+                    if is_name { 1500 } else { 800 }
+                }
+                if bonus > phrase_bonus[id] { phrase_bonus[id] = bonus }
+                if !seen[id] {
+                    seen[id] = true
+                    matched.push(id.to_u16())
+                }
+            }
+        }
+        at = std.bytes.find(data.PHRASES, p_next, end, phrase)
+    }
+}
+
+priv fn scan_term(
+    term: str,
+    stamp: u16,
+    mut term_stamp: Vec<u16>,
+    mut term_best: Vec<u16>,
+    mut term_strong: Vec<bool>,
+    mut touched: Vec<u16>,
+) {
+    let end = data.TOKENS.len()
+    let t_len = term.len()
+    if end == 0 || t_len == 0 { return }
+    let idx: u64 = 0
+    let at = std.bytes.find(data.TOKENS, 0, end, term)
+    while at < end {
+        while data.TOKEN_STARTS[idx + 1].to_u64() <= at { idx = idx + 1 }
+        let tok_start = data.TOKEN_STARTS[idx].to_u64()
+        let tok_next = data.TOKEN_STARTS[idx + 1].to_u64()
+        let tok_len = tok_next - tok_start - 1
+        let is_start = at == tok_start
+        let is_exact = is_start && t_len == tok_len
+        if is_start || t_len >= 3 {
+            let closeness = if is_start && !is_exact && tok_len > 0 { (t_len * 8) / tok_len } else { 0 }
+
+            for h in data.TOKEN_HIT_STARTS[idx].to_u64()..data.TOKEN_HIT_STARTS[idx + 1].to_u64() {
+                let raw = data.TOKEN_HITS[h].to_u64()
+                let id = raw & 0x0fff
+                let kind = raw >> 12
+                let score: u16 = if is_exact {
+                    (100 + kind * 8).to_u16()
+                } else if is_start {
+                    (40 + kind * 5 + closeness).to_u16()
+                } else {
+                    (8 + kind * 2).to_u16()
+                }
+
+                if term_stamp[id] != stamp {
+                    term_stamp[id] = stamp
+                    term_best[id] = score
+                    term_strong[id] = is_start
+                    touched.push(id.to_u16())
+                } else if (is_start && !term_strong[id]) || (is_start == term_strong[id] && score > term_best[id]) {
+                    term_best[id] = score
+                    term_strong[id] = is_start
+                }
+            }
+        }
+        at = std.bytes.find(data.TOKENS, tok_next, end, term)
     }
 }
 

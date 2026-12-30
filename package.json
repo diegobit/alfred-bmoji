@@ -1,5 +1,5 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "scripts": {
     "program": "blood build emoji.main --release --lto full -o output/alfred-bmoji",
     "original": "webpack",
@@ -9,7 +9,6 @@
     "load": "npm run build && open alfred-bmoji.alfredworkflow",
     "pretest": "npm run genpack && npm run program && npm run original",
     "test": "blood test && node --test \"test/*.test.js\"",
-    "test-all": "ALL_QUERIES=1 npm test",
     "lint": "standard | snazzy",
     "lint-ci": "standard"
   },
@@ -18,6 +17,8 @@
     "test"
   ],
   "devDependencies": {
+    "cldr-annotations-derived-full": "^49.1.0",
+    "cldr-annotations-full": "^49.1.0",
     "emojilib": "^4.0.3",
     "fontkit": "^1.8.1",
     "pre-commit": "^1.2.2",

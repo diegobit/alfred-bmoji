@@ -11,7 +11,14 @@ import statistics
 import sys
 import time
 
-QUERIES = {'empty': '', 'one letter': 'a', 'common word': 'heart', 'no results': 'qwertyuiop'}
+QUERIES = {
+    'empty': '',
+    'one letter': 'a',
+    'common word': 'heart',
+    'two words': 'red heart',
+    'italian': 'cuore rosso',
+    'no results': 'qwertyuiop',
+}
 
 
 def search_script(folder):
@@ -23,7 +30,7 @@ def search_script(folder):
 def run(folder, script, query):
     env = {
         'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': os.environ['HOME'], 'TMPDIR': os.environ['TMPDIR'],
-        'alfred_workflow_name': 'Emoji search', 'alfred_workflow_version': '2.4.0', 'skin_tone': '',
+        'alfred_workflow_name': 'Bmoji', 'alfred_workflow_version': '2.6.0', 'skin_tone': '',
     }
     os.chdir(folder)
     start = time.perf_counter()
@@ -53,5 +60,6 @@ for label, query in QUERIES.items():
             took, outputs[side] = run(folders[side], scripts[side], query)
             if i:  # the first pair only warms up
                 times[side].append(took)
-        assert outputs[0] == outputs[1], f'different results for {query!r}'
+        if query == '':
+            assert outputs[0] == outputs[1], 'different empty-query results'
     print(f'{label:14}' + ''.join(f'{statistics.median(t):11.1f}{max(t):9.1f}' for t in times))

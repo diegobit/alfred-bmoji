@@ -1,14 +1,18 @@
 namespace emoji
 
-test "splits a query like the original" {
-    assert split_terms("thumbs up") == ["thumbs", "up"]
-    assert split_terms(":thumbs_up:") == ["thumbs_up"]
-    assert split_terms("fruit \t\u{a0}banana") == ["fruit", "banana"]
-    assert split_terms(" up ") == ["", "up", ""]
-    assert split_terms(" ") == ["", ""]
-    assert split_terms(":") == [""]
-    assert split_terms("a : b") == ["a", "b"]
-    assert split_terms("a\u{200b}b") == ["a\u{200b}b"]
+test "normalizes queries: case, accents, punctuation, and duplicates" {
+    assert normalize_terms("thumbs up") == ["thumbs", "up"]
+    assert normalize_terms(":thumbs_up:") == ["thumbs_up"]
+    assert normalize_terms("Felicità  CUORE") == ["felicita", "cuore"]
+    assert normalize_terms("cafe\u{0301} CAFÉ") == ["cafe"]
+    assert normalize_terms(" up ") == ["up"]
+    assert normalize_terms("   ") == []
+    assert normalize_terms(":") == []
+    assert normalize_terms("a : b") == ["a", "b"]
+    assert normalize_terms("d\u{2019}accordo") == ["d'accordo"]
+    assert normalize_terms("bandiera: Italia") == ["bandiera", "italia"]
+    assert normalize_terms("heart heart") == ["heart"]
+    assert normalize_terms("+1") == ["+1"]
 }
 
 test "a random tone is one of the five, and the first one counts as none" {

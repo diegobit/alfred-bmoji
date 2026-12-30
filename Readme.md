@@ -1,42 +1,61 @@
 # alfred-bmoji 🩸
 
 **A rewrite in [Blood][blood] of [alfred-emoji][original] by [James
-Sumners][jsumners].** It finds the same emoji in the same order, about 20 times
-faster.
+Sumners][jsumners].** Searches emoji in English and Italian with relevance
+ranking, about 20 times faster than the original.
 
 It is an [Alfred workflow][alfred] to search for emoji by name or keyword and
 copy or paste them. The name is **b**lood + e**moji**.
 
 ![Searching for "monkey" in Alfred](images/screenshot.png)
 
+## Search
+
+Compared to the original:
+
+* **English and Italian:** combines [emojilib][emojilib] with official Unicode
+  CLDR annotations in both languages (e.g. `gatto`, `cuore rosso`, `boh`,
+  `auguri`, `pollice in su`, `red heart`).
+* **Relevance ranking:** exact matches come before prefixes, prefixes before
+  substrings, and multi-word queries put emoji matching all words first (so
+  `red heart` puts ❤️ first instead of `tired` or `bored`).
+* **Flexible matching:** ignores case and accents (`felicita` finds `felicità`,
+  `caffe` finds `caffè`, `daccordo` finds `d’accordo`) and handles singular and
+  plural forms in both English and Italian (`gatti`/`gatto`, `cani`/`cane`,
+  `hearts`/`heart`, `children`/`child`).
+
 ## Speed
 
 Alfred starts the search again as you type. The original then runs JavaScript
-that loads an 843 KB file each time. Here a 700 KB program has the emoji built
-in, with nothing to load or parse.
+that loads an 843 KB file each time. Here a 1.1 MB program has the bilingual
+index built in, with nothing to load or parse.
 
 | Search | Original | alfred-bmoji |
 | --- | ---: | ---: |
-| nothing typed yet (every emoji) | 100 ms | 4.9 ms |
-| `a` | 100 ms | 5.1 ms |
-| `heart` | 92 ms | 4.4 ms |
-| no results | 93 ms | 4.3 ms |
+| nothing typed yet (every emoji) | 111.4 ms | 6.0 ms |
+| `a` | 113.2 ms | 5.9 ms |
+| `heart` | 103.5 ms | 5.4 ms |
+| `red heart` | 106.5 ms | 5.8 ms |
+| `cuore rosso` | 95.9 ms | 4.8 ms |
+| no results | 98.5 ms | 4.7 ms |
 
-These are medians of 100 runs on an M4 Max, including the shell that starts the
-search but not the time Alfred takes to draw the list.
+These are medians of 100 alternating runs on an M4 Max, including the shell
+that starts the search but not the time Alfred takes to draw the list.
 
 ## Install
 
 You need a Mac with Apple silicon, macOS 15 or later, and Alfred with the
 Powerpack. On an Intel Mac, use the [original][original].
 
-There is no [release][releases] yet, so for now [build the workflow](#build)
-yourself. It can be installed next to the original, but both use the keyword
-`emoji`: change one of them in Alfred.
+Download `alfred-bmoji.alfredworkflow` from the [latest release][releases] and
+open it in Alfred, or [build it yourself](#build). It can be installed next to
+the original, though both start with the keyword `emoji`: change one of them in
+Alfred.
 
 ## Use
 
-Type `emoji` and a name or keyword, such as `emoji monkey`. Then press:
+Type `emoji` and a name or keyword in English or Italian, such as `emoji monkey`
+or `emoji cuore rosso`. Then press:
 
 | Keys | What happens | Example |
 | --- | --- | --- |
@@ -81,12 +100,13 @@ nine emoji of Emoji 18, released in September 2026, are not in it yet: macOS
 27.3 can't draw them, and the packages below don't have them.
 
 The list isn't written by hand. The build takes the emoji from
-[unicode-emoji-json][unicodeemoji], the keywords from [emojilib][emojilib] and
-the icons from the emoji font of your Mac, then puts the emoji and keywords into
-the program. To get new emoji, update the two packages and build again on a
-macOS that has them.
+[unicode-emoji-json][unicodeemoji], keywords from [emojilib][emojilib] and
+Unicode CLDR (`cldr-annotations-full` and `cldr-annotations-derived-full`) in
+English and Italian, and icons from the emoji font of your Mac, then compiles
+the search index into the program. To get new emoji, update the packages and
+build again on a macOS that has them.
 
-Two things are better than in the original:
+Two other things are fixed compared to the original:
 
 * **Skin tones:** 22 emoji, such as couples and people facing right, no longer
   fall apart into several symbols when you set a skin tone. Another 17, such as
@@ -117,24 +137,19 @@ in the list may not show in your apps.
 
 ## Test
 
-The original JavaScript is in `test/original`, and the tests check that both
-versions write the same results, byte for byte, apart from the corrected skin
-tones. They need Node.js 22.12 or later.
+Tests need Node.js 22.12 or later.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Compares about 50,000 searches, in half a minute |
-| `npm run test-all` | Compares about 220,000, with every piece of every keyword, in two minutes |
+| `npm test` | Runs Blood unit tests, 130+ EN/IT search and ranking checks, skin tone/format checks, and updater tests |
+| `npm run lint-ci` | Runs StandardJS lint |
 | `test/bench.py ORIGINAL_WORKFLOW_FOLDER output` | Compares the speed, after `npm run build` |
-
-To compare with the `emoji.js` of an installed workflow, set
-`ORIGINAL=/path/to/emoji.js`. It must have the same emoji data.
 
 ## Credits
 
 [James Sumners][jsumners] wrote [alfred-emoji][original], which this repository is a
 fork of. Its inspiration was [Carlos Galdino's workflow][carlos] in Ruby. The keywords come from
-[emojilib][emojilib]. The original also has a [thread on the Alfred
+[emojilib][emojilib] and Unicode CLDR. The original also has a [thread on the Alfred
 forum][alfredforum].
 
 ## License
